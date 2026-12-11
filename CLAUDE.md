@@ -199,6 +199,44 @@ recorded at 89 Mining with a dragon pickaxe.
     masterByro's hand-written notes (`UvmTimes`, the same ones UVM's guide copies), plus trips
     measured from the user's own traces (`PlayerModel.TRACE_2_TRIPS`: the triple flip of B during
     the stage 3→4 change, about as quick as a bare stage change). Combined stops are one trip.
+    Check trips are not in the notes except from the start and around stage 4; those from stages
+    1 and 4 are built from the notes' legs, and those from stage 3 are guesses from trace 2 (B
+    vent reached 39 ticks after leaving stage 3). Stage 2 has none. These need the user's timings.
+  - **Layout.** From trace 2 positions (x/y on plane 1) and a wiki-style map the user shared
+    (about 4.1 px a tile; landmarks read off it are ±2 tiles). North is up.
+    - Solo has only the middle-lane boulder, on x=3808, stopping at the five middle circles from
+      the bottom up: stage 1 at y=10129, 2 at 10137, 3 at 10151, 4 at 10173 (the moving boulder's
+      first and last tiles in trace 2), 5 at about 10201 (map), level with north B. The user
+      mined from the east side: (3812, 10128), (3812, 10139), (3811, 10153), (3810, 10174).
+    - Every vent has a south and a north check point, at opposite ends of the lane: south A
+      (3784, 10140), south B about (3809, 10120), south C about (3831, 10138), all level with
+      stages 1-2; north A (3787, 10182), north B (3817, 10200), north C (3826, 10194), level with
+      stages 4-5. So south points suit early checks and north points late ones; stage 3, where
+      the player is at the re-roll, is far from both. South B is nearly free from stage 1 (the
+      notes' "B vent to B1: 3t"); "a bit of a run" from stage 3 (the user).
+    - Chambers sit mid-map, level with stages 3-4: A about (3787, 10156) on the west, with a rock
+      pile at (3787, 10158); B at (3814, 10170-10174) beside the lane, rock pile (3812, 10168); C
+      about (3826, 10158) on the east.
+    - The stairs are mid-map too, level with stage 3: west (3803, 10161), east (3813, 10161).
+      Upstairs (plane 3) it is about 20 ticks to the rope at (3808, 10193), where the user starts
+      and leaves ("click on stairs, to rope anim: 20 ticks"). In trace 2 the user stopped mining
+      stage 4 at e=923 and was up the east stairs at 934, at the rope at 954.
+    - **So the exit's time depends on the stage.** Out means up the rope, not just the stairs
+      (the user). `PlayerModel.exitTicks`: plain exit 40, 35, 29, 31, 49 ticks from stages 1-5
+      (stage 1 the notes' "W stair, B1: 20t" + 20; 4 measured in trace 2; 5 the notes' 49; 2
+      and 3 by distance to the stairs, not walked yet). Exits checking vents are the notes' from
+      stage 5, so from earlier stages they add the walk to stage 5 (overstated: from stage 4,
+      leaving via B is about 71 by the legs, 84 this way). At 5:00 in game 2 this moved the
+      do-nothing leave-by from 575 to 595.
+    - Every way out also carries a 10-tick margin for misclicks (the user's choice;
+      `PlayerModel.exitMargin`), on top of the safety floor of 10 stability: leave-by 585 there.
+    - Routes include water throws on lava (anim 7738) and jumps (anim 4365), so leg times are
+      measured, not derived from distance. The recorder logs position each tick, so every direct
+      walk between landmarks is a leg time; trips become sums of legs. Game 2's routes were
+      deliberately unusual (the user checked every vent for the model), so its legs are not typical.
+    - Timings wanted (plan given to the user, 2026-12-11): start, south A, south B, stage 1; after
+      5:00, stage 3 to north B, north C and back; once each, fix chamber A and C, and leave via
+      north B and C. South C from stage 3 is the open question for cheap second-half checks.
   - `Timeline` turns a plan into ticks. A mid-stage trip pushes all later mining back, so it costs
     the last mining of the game whenever it is made; a trip at a stage change costs only its extra
     over the direct walk; if the boulder would be finished with time to spare, trips cost nothing.
@@ -209,14 +247,28 @@ recorded at 89 Mining with a dragon pickaxe.
   - `Risk.draw` makes the runs once per belief and every plan is scored on them; 4,000 runs per
     plan, a few hundred plans, under a second on this machine.
   - Plans may not put a stop past the end of the current half: those are next half's decisions.
+  - **Checks are planned for what they reveal** (`Planner.checkThenDecide`). A check plan is a trip
+    checking at least one unchecked vent, then one decision: runs (16,000 for these) are grouped
+    by the readings in bins of 5, and each group gets its best safe way on (stay, one more trip,
+    a way out, a leave-by). Its value is the groups' values weighted by their chance. A check
+    from the current stage starts at once, since a mid-stage trip costs the same whenever made.
+    - At 5:00 in game 2 (nothing checked, every chamber open) the open-loop best was a fix and
+      leave by 604, 3,940 XP; checking B and C first, then deciding, is worth 7,864.
+    - Choosing per group and scoring on the same runs is optimistic. Held out (fresh runs, seed
+      2), the same choices score 7,861, but their risk is 0.18% against the 0.1% limit (0.9%
+      with 4,000 runs, 40 a group, which is why check plans get more runs). The choices only
+      value the check: once it is seen the planner runs again on the narrowed belief. So a check
+      plan is held to the limit on leaving straight after the check, which it commits to.
+    - The test `aCheckPlansValueHoldsUpOnFreshRuns` keeps this honest.
   - Known gaps, most important first:
-    1. **Open loop: no value of information.** At 5:00 in game 2, with nothing checked, the best
-       plan is a fix and a leave-by of 604: it cannot plan around what a check will reveal. The
-       real move is to check vents and then decide; that needs one step of lookahead over check
-       outcomes. (With the old 0–100 re-roll prior it said leave at once.)
+    1. Plans count on what checks reveal, but not on what stability updates reveal (UVM's main
+       source); the planner uses those when it runs again, but plans without checks look worse
+       than they are. A fix right after a check, on the spot, is not a continuation unless the
+       trip menu has it as one trip; after a check the menu's trips start from the boulder again.
     2. Chambers carry over the re-roll, but the first half's plans do not see what a blocked
        chamber costs in the second half.
-    3. Exit time (49 ticks) is from stage 5 in the notes; used from every stage.
+    3. Exit times from stages 2 and 3 are estimates, and exits with checks from stages 1-4 are
+       built from stage 5's.
     4. Most trip times are one other player's estimates; only one trip is measured.
 - A planner that evaluates a small set of candidate plans against the posterior, by expected XP.
 - A trace recorder (off by default) that writes each game to a file, to confirm the model. Hub
