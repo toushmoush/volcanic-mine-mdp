@@ -29,6 +29,9 @@ dependencies {
 
 group = 'com.volcanicminemdp'
 
+// Recorded games double as test data for replaying the engine.
+sourceSets.test.resources.srcDir 'traces'
+
 tasks.withType(JavaCompile).configureEach {
 	options.encoding = 'UTF-8'
 	options.release.set(11)
