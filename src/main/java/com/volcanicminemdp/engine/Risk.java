@@ -492,8 +492,9 @@ public final class Risk
 	}
 
 	/**
-	 * Run {@code r} again under {@code plan} until {@code fixAt}, where every chamber is set to drive
-	 * its vent towards 50 (blocked below 50, open above; left as planned at 50) and kept so. Writes
+	 * Run {@code r} again under {@code plan} until {@code fixAt}, where chambers B and C are set to
+	 * drive their vents towards 50 (blocked below 50, open above; left as planned at 50) and every
+	 * chamber is kept so from then on. Writes
 	 * the run's stability after each of {@code updates} (ascending) into {@code stability}, and
 	 * returns {below-floor tick, collapse tick, chambers changed at the fix (a bit mask)}.
 	 */
@@ -526,7 +527,7 @@ public final class Risk
 			if (fixed < 0 && t >= fixAt)
 			{
 				int planned = plan.at(t);
-				fixed = towardHalf(MineRules.CHAMBER_A, a, planned) | towardHalf(MineRules.CHAMBER_B, b, planned)
+				fixed = planned & MineRules.CHAMBER_A | towardHalf(MineRules.CHAMBER_B, b, planned)
 					| towardHalf(MineRules.CHAMBER_C, c, planned);
 				changed = fixed ^ planned;
 			}

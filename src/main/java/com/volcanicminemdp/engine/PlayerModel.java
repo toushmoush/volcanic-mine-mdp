@@ -40,6 +40,29 @@ public final class PlayerModel
 			new int[]{0, 0, 1}, new double[]{40, 52, 80}),
 		// Game 4, from stage 3 mid-stage (left at e=476): north B seen at +38, north C at +52, a rock
 		// from the pile by chamber B on the way back (+69), swinging at stage 3 again at +81.
+		// Game 6 (traces/20261211T170011Z.tsv), from the last chip to the next: from stage 3 out to
+		// north B (+39) and C (+54), chamber B blocked and cleared for two flips with a rock carried
+		// from stage 1 (+68, +75), C blocked (+106), chipping again at +121.
+		new TripOption("from stage 3: check B, check C, block B, unblock B, block C, return (measured)",
+			TripOption.Anchor.AT, 3, 121, 0,
+			new TripOption.Kind[]{TripOption.Kind.CHECK, TripOption.Kind.CHECK, TripOption.Kind.TOGGLE, TripOption.Kind.TOGGLE, TripOption.Kind.TOGGLE},
+			new int[]{1, 2, 1, 1, 2}, new double[]{39, 54, 68, 75, 106}),
+		// The same without the two flips of B (7 ticks).
+		new TripOption("from stage 3: check B, check C, block C, return (from the measured)",
+			TripOption.Anchor.AT, 3, 114, 0,
+			new TripOption.Kind[]{TripOption.Kind.CHECK, TripOption.Kind.CHECK, TripOption.Kind.TOGGLE},
+			new int[]{1, 2, 2}, new double[]{39, 54, 99}),
+		// Game 6 from stage 4: north B (+27), north C (+43), a rock and B blocked (+61), C cleared
+		// (+91), chipping again at +112.
+		new TripOption("from stage 4: check B, check C, block B, unblock C, return (measured)",
+			TripOption.Anchor.AT, 4, 112, 0,
+			new TripOption.Kind[]{TripOption.Kind.CHECK, TripOption.Kind.CHECK, TripOption.Kind.TOGGLE, TripOption.Kind.TOGGLE},
+			new int[]{1, 2, 1, 2}, new double[]{27, 43, 61, 91}),
+		// Game 6 from stage 1: chamber B cleared (+55) and a rock taken, chipping again at +94 (the
+		// notes have 69 for the fix alone).
+		new TripOption("from stage 1: unblock B, take a rock, return (measured)",
+			TripOption.Anchor.AT, 1, 94, 0,
+			new TripOption.Kind[]{TripOption.Kind.TOGGLE}, new int[]{1}, new double[]{55}),
 		new TripOption("from stage 3: check B, check C, return (measured)",
 			TripOption.Anchor.AT, 3, 81, 0,
 			new TripOption.Kind[]{TripOption.Kind.CHECK, TripOption.Kind.CHECK},

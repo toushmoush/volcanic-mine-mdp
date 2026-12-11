@@ -75,13 +75,14 @@ public final class Planner
 	private static final double MARGIN_HIGH = 200;
 	private static final int MARGIN_STEPS = 8;
 	/**
-	 * A rescue: when the leave rule fires, check the vents and set every chamber to drive its vent
-	 * towards 50, then go back to mining. It costs this many ticks of mining, and the chambers are
-	 * set this many ticks after the update that set it off. Guesses from the measured stage 3 check
-	 * of B and C (81 ticks round trip) plus A and the chambers; to be measured.
+	 * A rescue: when the rule fires, check B and C and set their chambers to drive them towards 50
+	 * (A is left as it is: the user's way once the game is past stage 2), then go back to mining. It
+	 * costs this many ticks of mining, and the chambers are set this many ticks after the update
+	 * that set it off. Measured in game 6: 114 ticks from stage 3 with C fixed at +99 (without two
+	 * flips of B), 112 from stage 4 with the fixes at +61 and +91.
 	 */
-	static final int RESCUE_TICKS = 110;
-	static final int RESCUE_FIX_AT = 80;
+	static final int RESCUE_TICKS = 115;
+	static final int RESCUE_FIX_AT = 95;
 	/** How far above the leave margin a rescue may be set off: each is searched. */
 	private static final double[] RESCUE_ABOVE = {15, 30, 50};
 	/**

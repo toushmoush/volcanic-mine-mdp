@@ -271,6 +271,17 @@ recorded at 89 Mining with a dragon pickaxe.
     - Checking B and C during the boulder's 3→4 float is modelled from game 4's legs (72 ticks
       from the last chip at stage 3 to swinging at stage 4, versus 26 direct). It is the trip to
       time next: recorded as it is played, the extra over a bare change is read off the positions.
+    - Game 6 (`traces/20261211T170011Z.tsv`, a full game) timed rescue-like trips, last chip to
+      next chip. From stage 1: chamber B cleared (+55) and a rock taken, 94 (the notes: 69). From
+      stage 3: north B +39, north C +54, chamber B blocked and cleared for two flips with the rock
+      carried from stage 1 (+68, +75), C blocked +106, back at +121. From stage 4: north B +27,
+      north C +43, a rock and B blocked +61, C cleared +91, back at +112. Stage 4's spot is beside
+      chamber B; chamber C to stage 4 is about 21.
+    - **Checked vents stay known for the half.** The client got B's value at every move from its
+      check at 542 to the end of stage 3, while the user was at the boulder; C went unlogged from
+      580 to 790 only because it was frozen (in band, with B in band). So the stage 4 walk to the
+      vents re-checked what was already known: a fix-only trip from stage 4 (B beside the spot,
+      C and back) is about 55, not 112, if the game's display keeps showing them.
     - Timings still wanted: once each, fix chamber C, and leave via north B and C. South C from
       stage 3 is the open question for cheap second-half checks.
   - `Timeline` turns a plan into ticks. A mid-stage trip pushes all later mining back, so it costs
@@ -286,9 +297,10 @@ recorded at 89 Mining with a dragon pickaxe.
   - **Fix before leaving** (`LeaveRule.rescueMargin`). A plan's trips are fixed, so without this
     a run whose fixes turn out wrong could only leave; a player would go and fix instead (the
     user: leaving early should be rare). A rescue is a second, higher margin on the same
-    projection: the first time it fires, the run checks every vent and sets every chamber towards
-    50 (`Risk.rescue` re-runs it from there), losing `RESCUE_TICKS` (110) of mining with the fix in
-    at +80, then carries on under the leave margin, which may still end it during the trip. It has
+    projection: the first time it fires, the run checks B and C and sets their chambers towards 50
+    (A is left: the user ignores it from stage 3 on), `Risk.rescue` re-running it from there. It
+    loses `RESCUE_TICKS` (115, measured in game 6) of mining with the fix in at +95, then carries on
+    under the leave margin, which may still end it during the trip. It has
     to fire well before leaving would: a fix turns stability round slowly (vents move 1-2 per
     move), so a rescue set off at the leave margin only delays leaving by an update. Rescues are
     searched (15, 30 or 50 above the leave margin) only for the 30 best plans that leave early.
@@ -298,10 +310,12 @@ recorded at 89 Mining with a dragon pickaxe.
       second half costs 3,000-5,000 XP; a stage 3 fixing detour of 40-80 ticks, 600-1,300.
     - Before rescues, early leaves happened only at 5:00 (nothing in the new half checked), 140-170
       ticks early, and 54-77% of those runs would really have gone below the floor.
-    - **The answer hangs on the rescue's cost, which is a guess.** At 5:00 in game 2: 110 ticks
+    - **The answer hangs on the rescue's cost.** At 5:00 in game 2, with every vent fixed: 110 ticks
       (fix at +80) gives 11,247 XP, leaving early in 14% and rescuing in 9%; 60 ticks (fix at +40)
-      gives 12,322, leaving early in 3% and rescuing in 42%. Game 4: 12,335 (unchanged) against
-      13,188. Measure how long a reactive "check and fix" takes from each stage.
+      would give 12,322, leaving early in 3% and rescuing in 42%. Game 4: 12,335 (unchanged) against
+      13,188. As measured (115, fix at +95, B and C only), no rescue is chosen at 5:00 in either
+      game: a reactive check-and-fix is too slow to beat leaving there. A fix-only trip, once B
+      and C are known this half, would be about half as long (below).
     - Held out, game 2's rescue plan has 0.16% risk against the 0.1% limit (search optimism).
     - Check plans' branches do not search rescues.
   - **Checks are planned for what they reveal** (`Planner.checkThenDecide`). A check plan is a trip

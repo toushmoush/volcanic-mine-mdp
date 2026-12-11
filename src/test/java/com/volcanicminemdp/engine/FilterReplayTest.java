@@ -79,6 +79,18 @@ public class FilterReplayTest
 	}
 
 	@Test
+	public void sixthGameIsNeverContradicted() throws Exception
+	{
+		// A full game timing rescue-like trips: B unblocked from stage 1, then from stage 3 and
+		// stage 4 out to north B and C and back past chambers B and C.
+		RecordedGame g = RecordedGame.load("/20261211T170011Z.tsv");
+		StringBuilder report = new StringBuilder("Game 6, default settings:\n");
+		VentFilter f = replay(g, VentFilter.Settings.DEFAULT, report);
+		System.out.print(report);
+		assertEquals(0, f.resets());
+	}
+
+	@Test
 	public void thirdGameIsNeverContradicted() throws Exception
 	{
 		// The user left during stage 1 (up the rope at e=154), so the game ends there. It started
