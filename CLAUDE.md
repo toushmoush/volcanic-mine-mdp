@@ -28,6 +28,10 @@ Evidence so far: two solo games. "Confirmed" means "no counterexample yet", not 
 That first file predates the recorder: it is `tick name = value` lines and calls the phase varbit
 `progress`. The recorder (setting "Record games", off by default) writes later games as TSV to
 `~/.runelite/plugin-data/volcanic-mine-mdp/traces/`; copy them into `traces/` to keep them.
+Trace format 2 (from 2026-12-11) adds `meta mining <level> <boosted>` and one
+`meta pickaxe <worn|inventory> <itemId> <name>` line per pickaxe at the start, and level and
+boosted level on every `xp` line. Format 1 traces (`20261211T023317Z.tsv`) lack these; they were
+recorded at 89 Mining with a dragon pickaxe.
 
 **Timing**
 - Tick = 0.6 s. Let T0 be the tick the phase varbit goes 1→2. Vents move at T0+10k; stability
@@ -44,13 +48,19 @@ That first file predates the recorder: it is `tick name = value` lines and calls
   B frozen for 15 moves and C frozen while both A and B were in band.
 - Chamber status bits: A=1, B=2, C=4; set = blocked. A change applies from the next move (a change
   on a move tick applies to that move). **Confirmed.**
-- **Skipped moves:** at some move ticks no vent moves at all. All 10 skips across both traces fell on
-  ticks T0+30k+10, and none elsewhere (69 moves checked in trace 2, no other mismatch). Those are
-  the move ticks that coincide with a 15-tick event cycle at T0+15k+10: every "A sudden earthquake
-  strikes the cavern!" message falls on that cycle. Both earthquakes that landed on a move tick
-  skipped the move; two other skips had no earthquake message. Working hypothesis: an event rolled
-  on the 15-tick cycle replaces the vent move when the two coincide, and earthquakes are one
-  visible kind. A skipped move shifts a vent for the rest of the half, which would explain the
+- **Events (confirmed by exact replay of both traces):** there is a 15-tick event cycle at
+  T0+15k+10. When an event fires on a cycle tick, it replaces that tick's vent move and its
+  stability update, if the tick has them; vents and stability simply stay put. Earthquakes
+  ("A sudden earthquake strikes the cavern!") are events: in trace 2 all three earthquakes that
+  landed on a move or update tick (elapsed 190, 325, 820) skipped it. Some events show no message:
+  trace 2 has silent ones at 250 (skipping both a move and an update) and 310; trace 1 has events
+  at 130, 340, 370 and 460 (no chat recorded). Silent events had no lava beast spawn, notable
+  object change or position difference. The user recalls reading that earthquakes on a vent-update
+  tick skip the update (source not found).
+- Cycle ticks that are move ticks: T0+30k+10. Cycle ticks that are update ticks: T0+75k+25. Note
+  that unchanged stability is not logged (no varbit change), so a skipped update is only visible
+  as a missing change; `check_trace.py` compares logged changes only and misses these.
+- A skipped move or update shifts the state for the rest of the half, which would explain the
   "ε" seen in UVM's logs: a ±1 error that persists within a game.
 - The first chamber is already blocked at T0 (A in trace 1, B in trace 2).
 - Unchecked vents read 127. Vents start in 30–70 (assumed) and re-roll at the 5:00 mark (T0+500).
@@ -78,15 +88,45 @@ That first file predates the recorder: it is `tick name = value` lines and calls
   vent check. Fragment hits pay by ore instead: gold +34, mithril +44, adamantite +55, runite +70.
   Trace 1 also has one +25 that is not yet attributed. No +100 boulder bonus has been seen; neither
   game finished the fifth stage.
-- Trace 2 shows 1-damage hitsplats (type 16) on most T0+30k+10 ticks mid-game. Cause unknown.
+- The 0–1 damage hitsplats in trace 2 are lava beast attacks against Protect from Missiles. That
+  they often land on T0+30k+10 ticks is a coincidence of attack timing, not a mine mechanic.
+
+**Player setup**
+- The plugin is for the user's own use. Traces so far: 89 Mining, dragon pickaxe. Optimal decisions
+  depend on setup, so the planner should take hit rate, unblock time and travel legs as measured
+  parameters rather than constants; no need to model other setups up front.
+- Measured (trace 2, last boulder stage, uninterrupted): 41 hits in 113 ticks, gaps of 3 ticks ×27,
+  2 ×11, 5 ×2. Nearly every swing lands, so the hit rate is set by pickaxe speed, not level.
+
+**Travel times**
+- masterByro's `times.txt` (Sept–Oct 2026, so the current layout) is hand-written notes: tick
+  estimates and averages ("unblock 3.44t avg (2.75/0.8)", suggesting unblocking can fail),
+  no method recorded, and some arithmetic slips. Use it as a prior only.
+- Unblocking is a mining action: "You swing your pick at the rock." then "You manage to clear the
+  blockage." when it succeeds. The chamber varbit changes the next tick. All three unblocks in
+  trace 2 took 1–2 ticks from swing to success, i.e. first try. The user has seen unblocks take
+  several swings; measure the distribution from traces (the swing message also starts boulder
+  mining, so pair it with the clear message).
+- The user's routes in the traces are not optimized, so measured legs are upper bounds; tighter
+  routes come later from deliberate planning.
+- Recorder traces log the player's position every tick, so travel legs (boulder stage ↔ vents ↔
+  chambers ↔ rock pile) should be measured from traces. Routes over lava depend on the
+  stepping-stone objects (`FOSSIL_VOLCANO_STEPPING*`, ~1000 changes per game) and water throws.
 - Points convert to 3.8 XP each (3.895 with prospector). Dying loses the points; mining XP already
   earned is kept.
 
 ## Intended architecture
 
-- An engine in plain Java with no client dependencies: an exact simulator plus a discrete Bayesian
-  filter over unknown vent values (directions are known from the chamber varbit). Unit-tested by
-  replaying recorded traces.
+- An engine in plain Java with no client dependencies (`com.volcanicminemdp.engine`): an exact
+  simulator plus a discrete Bayesian filter over unknown vent values (directions are known from
+  the chamber varbit). Unit-tested by replaying recorded traces.
+  - Done: `MineRules` (constants and per-tick rules, time as ticks elapsed since T0), `MineState`
+    (immutable state), `Simulator.step(state, event)`. The caller supplies chamber changes,
+    whether an event fired, and the re-roll values; the simulator itself is deterministic.
+  - `TraceReplayTest` replays every trace in `traces/` (on the test classpath via `build.gradle`)
+    and must reproduce every logged vent value and stability update. Add new traces to it.
+  - Assumed, not observed: collapse at stability ≤ 0.
+  - Next: the filter (belief over vents, event and re-roll uncertainty), then risk, then planner.
 - A planner that evaluates a small set of candidate plans against the posterior, by expected XP/hr.
 - A trace recorder (off by default) that writes each game to a file, to confirm the model. Hub
   plugins must do file I/O through `net.runelite.client.util.Filepath`, never `java.io`.
@@ -106,7 +146,8 @@ That first file predates the recorder: it is `tick name = value` lines and calls
 This repo is published under a pseudonym. Commit only with the repo-local `user.name` and the
 GitHub noreply `user.email`. Never use the machine's global git identity, and never put a real name,
 email or username in committed files. A local `.git/hooks/pre-commit` refuses commits whose author
-or committer email is not a `@users.noreply.github.com` address, or whose timestamp offset is not
+or committer email is not a `@users.noreply.github.com` address, whose staged changes add any of
+the owner's real-identity strings (listed only in the hook), or whose timestamp offset is not
 `+0000`. That hook is not committed, so recreate it if the repo is ever re-cloned.
 
 Commits are recorded in UTC. Commit with `git ci` (a repo-local alias for `TZ=UTC git commit`) or
