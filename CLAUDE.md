@@ -62,10 +62,24 @@ recorded at 89 Mining with a dragon pickaxe.
   as a missing change; `check_trace.py` compares logged changes only and misses these.
 - A skipped move or update shifts the state for the rest of the half, which would explain the
   "ε" seen in UVM's logs: a ±1 error that persists within a game.
-- The first chamber is already blocked at T0 (A in trace 1, B in trace 2).
-- Unchecked vents read 127. Vents start in 30–70 (assumed) and re-roll at the 5:00 mark (T0+500).
-  The assumed solo re-roll range 25–75 is doubtful: the first trace's second half fits only if A
-  re-rolled to 25 or below.
+- The first chamber is already blocked at T0 (A in trace 1, B in trace 2). After that, chambers
+  change only by the player: unblock by mining it ("You manage to clear the blockage."), block by
+  taking a large rock from a rock pile and placing it ("You block the chamber with the large
+  rock."). Each block or unblock is a cap flip.
+- Unchecked vents read 127. Vents start in 30–70 and re-roll in 25–75 at the 5:00 mark (T0+500):
+  the stated ranges (UVM, masterByro), used as the filter's priors until a game conflicts with them.
+- Exact values, by brute force over all 101³ combinations against everything shown afterwards
+  (2026-12-11, with the first-update +1 and the replay's event ticks):
+  - Game 2 start: (45, 70, 59–61).
+  - Game 1 start: (38–39, 45–46, 39–40).
+  - Game 2 re-roll: (59–60, 46–47, 26–27).
+  - **Game 1 re-roll: nothing fits.** Not with one extra event on any cycle tick, and not with
+    stability allowed off by one. The closest fits break at t=600, where stability shows 86 against
+    85 simulated. The second half is unexplained, and the earlier hand fit that put A at 25 or
+    below is not reliable.
+  - All nine pinned values lie in 26–70. Under uniform 0–100 that has likelihood (45/101)^9 ≈ 7e-4;
+    under 25–75 it is (45/51)^9 ≈ 0.32. Decision (the user): use the stated ranges, and revisit
+    only if a game conflicts; a conflict shows up as a filter reset. Both games replay with none.
 
 **Stability**
 - Change = −25 + Σ s(v), s(v) = ceil(16·(50−|50−v|)/50), using post-move vent values on ticks that
@@ -90,10 +104,15 @@ recorded at 89 Mining with a dragon pickaxe.
 - Boulder stage changes show as NPCs 7807–7816 (`FOSSIL_MINING_BOULDER_*_BREAKING` then
   `_FLOATING`) and objects 31034–31038. Between stages the boulder floats for 8–23 ticks before
   it can be mined again.
-- Points (`FOSSIL_MINE_TEMP_PTS`): +1 per hit; +50 per cap flip (at most 6, 300 points); +50 per
-  vent check. Fragment hits pay by ore instead: gold +34, mithril +44, adamantite +55, runite +70.
-  Trace 1 also has one +25 that is not yet attributed. No +100 boulder bonus has been seen; neither
-  game finished the fifth stage.
+- Points (`FOSSIL_MINE_TEMP_PTS`): +1 per hit; +50 per cap flip (at most 6, 300 points: trace 2
+  made exactly 6); +50 per vent check (3 per half in trace 2; whether re-checks pay is unknown).
+  Fragment hits pay by ore instead: gold +34, mithril +44, adamantite +55, runite +70, and coal +25
+  (wiki; this explains trace 1's +25). Finishing the fifth stage pays +100 (wiki; not yet seen).
+- Fragment chance per hit rises with each stage (wiki): 1/20, 1/12, 1/8, 1/5, 1/3. Trace 2 had 1,
+  3, 4 and 7 fragments in the 41 hits of stages 1–4. With the user's fragment mix (mean 50 points,
+  88 base XP), a hit is worth about 3.5 points on stage 1 and 17 on stage 5.
+- XP per hit (wiki base values): chip 5, gold 40, mithril 60, adamantite 100, runite 150. Trace 2
+  shows 41, 61, 103 and 153–154 for fragments: the user wears the prospector outfit (+2.5%).
 - The 0–1 damage hitsplats in trace 2 are lava beast attacks against Protect from Missiles. That
   they often land on T0+30k+10 ticks is a coincidence of attack timing, not a mine mechanic.
 
@@ -118,8 +137,12 @@ recorded at 89 Mining with a dragon pickaxe.
 - Recorder traces log the player's position every tick, so travel legs (boulder stage ↔ vents ↔
   chambers ↔ rock pile) should be measured from traces. Routes over lava depend on the
   stepping-stone objects (`FOSSIL_VOLCANO_STEPPING*`, ~1000 changes per game) and water throws.
-- Points convert to 3.8 XP each (3.895 with prospector). Dying loses the points; mining XP already
-  earned is kept.
+- Points convert to 3.8 XP each (3.895 with prospector), paid by Petrified Pete after leaving by
+  the rope; the recorder stops at phase 0, so traces do not show it. Dying, by collapse or by
+  staying past 0:00, loses the points; mining XP already earned is kept. No mining or fixing in
+  the last 30 seconds (from T0+950).
+- Trips are cheapest during boulder transitions: trace 2 made three flips while the boulder floated
+  between stages 3 and 4 and lost 31 ticks of mining in all, against 21–31 for a bare transition.
 
 ## Intended architecture
 
@@ -140,8 +163,8 @@ recorded at 89 Mining with a dragon pickaxe.
     live combinations; a whole game replays in about a quarter of a second.
   - If observations ever rule out everything, the filter resets to everything consistent with the
     current view and counts it in `resets()`. Zero resets is the replay test's pass condition.
-  - `Settings.DEFAULT` guesses: start and re-roll ranges uniform 0–100 (not established), silent
-    event probability 0.1 per event tick that could matter (game 2 suggests nearer 0.06, game 1
+  - `Settings.DEFAULT`: the stated ranges, uniform 30–70 at the start and 25–75 at the re-roll
+    (kept until a game conflicts: that would show as a reset). Silent event probability 0.1 per event tick that could matter (game 2 suggests nearer 0.06, game 1
     could not separate silent from visible events). Refine from more traces.
   - `FilterReplayTest` runs each game from the start with vents unknown until checked, prints how
     sharp the belief was before each check, and requires zero resets. With the first-update bonus,
@@ -162,8 +185,40 @@ recorded at 89 Mining with a dragon pickaxe.
     shown after each update of both games: under 35 ms per evaluation, including the 1,030,301
     combinations just after the re-roll.
   - Not done: starting mid-game (needs T0 from the timer varbit), wiring into the plugin.
-  - Next: the planner.
-- A planner that evaluates a small set of candidate plans against the posterior, by expected XP/hr.
+  - Done: `Planner.plan(belief, Progress, PlayerModel, settings)`. Receding horizon: it scores
+    open-loop plans for the rest of the game (stay, or one or two trips from the player's trip
+    menu, plus how to leave), recommends the best, and re-plans as the game moves on.
+  - **Death is a hard limit, not a cost.** Dying loses the points (most of a game's XP) and the
+    character, so a plan may stay only while P(stability below a safety floor of 10, by the time
+    the player is out) is at most 0.1%. A plan that would pass that gets a leave-by time (the
+    latest it can stop mining and still walk out in time), so risk is paid for in lost mining.
+    The floor is a margin for what the model does not know.
+  - Trips are stage-anchored (`TripOption`): from the game start, out from stage k and back, or
+    instead of the walk from stage k to k + 1, and the exit. Where the player is depends on the
+    stage and the map is wide, so a trip is timed from a stage, not from a point. Times come from
+    masterByro's hand-written notes (`UvmTimes`, the same ones UVM's guide copies), plus trips
+    measured from the user's own traces (`PlayerModel.TRACE_2_TRIPS`: the triple flip of B during
+    the stage 3→4 change, about as quick as a bare stage change). Combined stops are one trip.
+  - `Timeline` turns a plan into ticks. A mid-stage trip pushes all later mining back, so it costs
+    the last mining of the game whenever it is made; a trip at a stage change costs only its extra
+    over the direct walk; if the boulder would be finished with time to spare, trips cost nothing.
+    (The first planner version used 12-tick placeholder trips and predicted finishing the boulder,
+    which made early flips look free; with real trip lengths that slack is gone.)
+  - Value: in-game XP until leaving + 3.8 XP per point × the XP bonus × P(survive) × points when
+    out: held, mined, 50 per flip while any of the 6 remain, 50 per check of an unchecked vent.
+  - `Risk.draw` makes the runs once per belief and every plan is scored on them; 4,000 runs per
+    plan, a few hundred plans, under a second on this machine.
+  - Plans may not put a stop past the end of the current half: those are next half's decisions.
+  - Known gaps, most important first:
+    1. **Open loop: no value of information.** At 5:00 in game 2, with nothing checked, the best
+       plan is a fix and a leave-by of 604: it cannot plan around what a check will reveal. The
+       real move is to check vents and then decide; that needs one step of lookahead over check
+       outcomes. (With the old 0–100 re-roll prior it said leave at once.)
+    2. Chambers carry over the re-roll, but the first half's plans do not see what a blocked
+       chamber costs in the second half.
+    3. Exit time (49 ticks) is from stage 5 in the notes; used from every stage.
+    4. Most trip times are one other player's estimates; only one trip is measured.
+- A planner that evaluates a small set of candidate plans against the posterior, by expected XP.
 - A trace recorder (off by default) that writes each game to a file, to confirm the model. Hub
   plugins must do file I/O through `net.runelite.client.util.Filepath`, never `java.io`.
 
