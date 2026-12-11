@@ -28,6 +28,9 @@ final class Timeline
 	final double[] hitsLeft = new double[MineRules.GAME_TICKS + 1];
 	/** {tick, chamber} for each toggle, in tick order. */
 	final List<int[]> toggles = new ArrayList<>();
+	/** Every stop of the plan's trips and its exit: see {@link #schedule(List, Plan.Choice, int, int)}. */
+	private final List<int[]> stops = new ArrayList<>();
+	private final Plan plan;
 	/** {tick, vent} for each check, in tick order. */
 	final List<int[]> checks = new ArrayList<>();
 	/** The last tick of mining: the player starts leaving after it. */
@@ -113,15 +116,51 @@ final class Timeline
 	private final java.util.Map<Plan.Choice, Integer> departs = new java.util.IdentityHashMap<>();
 
 	/**
-	 * The plan's trips in the order they are made, as the plan is timed now (leaving as late as
-	 * it can); trips it would not make come last.
+	 * The plan's trips in the order they are made, as the plan is timed now, each with when its
+	 * stops are made and which changes are made only if needed (as the planner scores them);
+	 * trips it would not make come last.
 	 */
-	static List<Plan.Choice> inOrder(Progress progress, PlayerModel m, Plan plan, int from, boolean[] checkedNow, double perTick)
+	static List<Plan.Step> steps(Progress progress, PlayerModel m, Plan plan, int from, boolean[] checkedNow, double perTick)
 	{
 		Timeline tl = natural(progress, m, plan, from, checkedNow, perTick);
-		List<Plan.Choice> out = new ArrayList<>(plan.choices());
-		out.sort(java.util.Comparator.comparingInt(c -> tl.departs.getOrDefault(c, Integer.MAX_VALUE)));
+		List<Plan.Step> out = new ArrayList<>();
+		for (int k = 0; k < plan.choices().size(); k++)
+		{
+			Plan.Choice c = plan.choices().get(k);
+			int[] ticks = new int[c.option.stops()];
+			boolean[] ifNeeded = new boolean[c.option.stops()];
+			Arrays.fill(ticks, -1);
+			for (int[] s : tl.stops)
+			{
+				if (s[5] == k)
+				{
+					ticks[s[6]] = s[0];
+				}
+			}
+			for (int[] t : tl.toggles)
+			{
+				if (t[5] == k)
+				{
+					ifNeeded[t[6]] = t[2] != 0;
+				}
+			}
+			out.add(new Plan.Step(c, tl.departs.getOrDefault(c, Integer.MAX_VALUE), ticks, ifNeeded));
+		}
+		out.sort(java.util.Comparator.comparingInt(st -> st.departs));
 		return out;
+	}
+
+	private int indexOf(Plan.Choice c)
+	{
+		List<Plan.Choice> all = plan.choices();
+		for (int k = 0; k < all.size(); k++)
+		{
+			if (all.get(k) == c)
+			{
+				return k;
+			}
+		}
+		throw new IllegalArgumentException("not in the plan: " + c);
 	}
 
 	/** The stage being mined or walked to on tick {@code t} (from the start to leaving). */
@@ -215,8 +254,8 @@ final class Timeline
 		this.from = from;
 		this.m = m;
 		this.exit = plan.exit();
+		this.plan = plan;
 		boolean ok = leave >= from;
-		List<int[]> stops = new ArrayList<>(); // {tick, kind, target}
 
 		int stage = progress.stage;
 		double hits = progress.hitsLeft;
@@ -232,8 +271,7 @@ final class Timeline
 			ok &= from == 0 || until > 0;
 			busy += Math.max(0, until);
 			tripBusy = Math.max(0, until);
-			schedule(stops, start.option, 0, from);
-			departs.put(start, 0);
+			schedule(stops, start, 0, from);
 		}
 		List<Plan.Choice> at = new ArrayList<>();
 		for (Plan.Choice c : plan.choices())
@@ -266,8 +304,7 @@ final class Timeline
 				ok &= busy == 0 && stage == c.option.stage;
 				busy += ceil(c.option.total);
 				tripBusy = Math.max(tripBusy, ceil(c.option.total));
-				schedule(stops, c.option, t);
-				departs.put(c, t);
+				schedule(stops, c, t);
 			}
 			inTrip[t] = tripBusy > 0;
 			if (tripBusy > 0)
@@ -304,8 +341,7 @@ final class Timeline
 				{
 					busy += ceil(after.option.extra());
 					tripBusy = busy;
-					schedule(stops, after.option, t);
-					departs.put(after, t);
+					schedule(stops, after, t);
 					afterDone[done] = t;
 				}
 			}
@@ -330,7 +366,7 @@ final class Timeline
 		// except leaving right now.
 		ok &= leave == from || leave <= Rewards.LAST_ACTION_TICK && leave + exitAt(leave) <= MineRules.GAME_TICKS - 1;
 		int exitFrom = stops.size();
-		schedule(stops, plan.exit(), leave + ceil(m.exitShift(plan.exit(), stageAt[leave])));
+		schedule(stops, null, leave + ceil(m.exitShift(plan.exit(), stageAt[leave])));
 		for (int i = exitFrom; i < stops.size(); i++)
 		{
 			stops.get(i)[3] = 1;
@@ -352,7 +388,7 @@ final class Timeline
 			int earned = 0;
 			if (s[1] == TripOption.Kind.TOGGLE.ordinal())
 			{
-				toggles.add(new int[]{s[0], s[2], 0, flipsLeft > 0 ? 1 : 0, s[4]});
+				toggles.add(new int[]{s[0], s[2], 0, flipsLeft > 0 ? 1 : 0, s[4], s[5], s[6]});
 				if (flipsLeft > 0)
 				{
 					flipsLeft--;
@@ -384,24 +420,31 @@ final class Timeline
 		this.valid = ok;
 	}
 
-	private void schedule(List<int[]> stops, TripOption o, int leftAt)
+	private void schedule(List<int[]> stops, Plan.Choice c, int leftAt)
 	{
-		schedule(stops, o, leftAt, Integer.MIN_VALUE);
+		schedule(stops, c, leftAt, Integer.MIN_VALUE);
 	}
 
 	/**
 	 * As above, leaving out stops at or before {@code past}: already made. Each stop is {tick,
-	 * kind, target, exit mark, ticks saved if it is a fix left out}.
+	 * kind, target, exit mark, ticks saved if it is a fix left out, the trip's index in the plan
+	 * (-1 for the exit), the stop's index in the trip}.
 	 */
-	private void schedule(List<int[]> stops, TripOption o, int leftAt, int past)
+	private void schedule(List<int[]> stops, Plan.Choice c, int leftAt, int past)
 	{
+		TripOption o = c == null ? plan.exit() : c.option;
+		int source = c == null ? -1 : indexOf(c);
+		if (c != null)
+		{
+			departs.put(c, leftAt);
+		}
 		for (int i = 0; i < o.stops(); i++)
 		{
 			int t = leftAt + ceil(o.offsets[i]);
 			if (t > past)
 			{
 				int saving = o.kinds[i] == TripOption.Kind.TOGGLE ? (int) Math.round(m.fixSaving(o, i)) : 0;
-				stops.add(new int[]{t, o.kinds[i].ordinal(), o.targets[i], 0, saving});
+				stops.add(new int[]{t, o.kinds[i].ordinal(), o.targets[i], 0, saving, source, i});
 			}
 		}
 	}

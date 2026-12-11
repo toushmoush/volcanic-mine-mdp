@@ -26,7 +26,7 @@ public class LiveGameTest
 		{
 			RecordedGame g = RecordedGame.load(name);
 			List<String[]> lines = lines(name);
-			LiveGame live = new LiveGame(VentFilter.Settings.DEFAULT);
+			LiveGame live = new LiveGame(VentFilter.Settings.DEFAULT, PlayerModel.TRACE_2);
 			VentFilter reference = VentFilter.atGameStart(VentFilter.Settings.DEFAULT);
 			int first = Integer.parseInt(lines.get(0)[0]);
 			int last = Integer.parseInt(lines.get(lines.size() - 1)[0]);
@@ -70,7 +70,7 @@ public class LiveGameTest
 	{
 		String name = "/20261211T023317Z.tsv";
 		List<String[]> lines = lines(name);
-		LiveGame live = new LiveGame(VentFilter.Settings.DEFAULT);
+		LiveGame live = new LiveGame(VentFilter.Settings.DEFAULT, PlayerModel.TRACE_2);
 		LiveGame.Snapshot s = null;
 		int at = -1;
 		for (String[] f : lines)

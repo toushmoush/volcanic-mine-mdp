@@ -1,14 +1,11 @@
 package com.volcanicminemdp;
 
 import com.volcanicminemdp.engine.MineRules;
+import com.volcanicminemdp.engine.PlayerModel;
 import com.volcanicminemdp.engine.Rewards;
 import com.volcanicminemdp.engine.LiveGame;
 import com.volcanicminemdp.engine.VentFilter;
-import java.io.BufferedReader;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Paths;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -25,18 +22,8 @@ public final class AdviceReplay
 	public static void main(String[] args) throws Exception
 	{
 		boolean steps = args.length > 1 && args[1].equals("steps");
-		List<String[]> lines = new ArrayList<>();
-		try (BufferedReader r = Files.newBufferedReader(Paths.get(args[0]), StandardCharsets.UTF_8))
-		{
-			for (String line; (line = r.readLine()) != null; )
-			{
-				if (!line.isEmpty() && !line.startsWith("#"))
-				{
-					lines.add(line.split("\t"));
-				}
-			}
-		}
-		LiveGame live = new LiveGame(VentFilter.Settings.DEFAULT);
+		List<String[]> lines = TracePlayer.read(Paths.get(args[0]));
+		LiveGame live = new LiveGame(VentFilter.Settings.DEFAULT, PlayerModel.TRACE_2);
 		int li = 0;
 		int last = Integer.parseInt(lines.get(lines.size() - 1)[0]);
 		int chambers = -1;
@@ -46,7 +33,7 @@ public final class AdviceReplay
 		{
 			for (; li < lines.size() && Integer.parseInt(lines.get(li)[0]) == tick; li++)
 			{
-				feed(live, lines.get(li));
+				TracePlayer.feed(live, lines.get(li));
 			}
 			live.advanceTo(tick);
 			if (!live.tracking())
@@ -78,63 +65,6 @@ public final class AdviceReplay
 						System.out.println("        " + s);
 					}
 				}
-			}
-		}
-	}
-
-	private static void feed(LiveGame live, String[] f)
-	{
-		int tick = Integer.parseInt(f[0]);
-		if (f.length >= 4 && (f[1].equals("var") || f[1].equals("var0")))
-		{
-			int v = Integer.parseInt(f[3]);
-			switch (f[2])
-			{
-				case "phase":
-					if (v == LiveGame.PHASE_GAME)
-					{
-						live.started(tick);
-					}
-					break;
-				case "ventA":
-					live.vent(tick, 0, v);
-					break;
-				case "ventB":
-					live.vent(tick, 1, v);
-					break;
-				case "ventC":
-					live.vent(tick, 2, v);
-					break;
-				case "chamberStatus":
-					live.chambers(tick, v);
-					break;
-				case "stability":
-					live.stability(tick, v);
-					break;
-				case "points":
-					live.points(tick, v);
-					break;
-				default:
-					break;
-			}
-		}
-		else if (f.length >= 4 && f[1].equals("chat"))
-		{
-			if (f[3].contains("A sudden earthquake strikes the cavern!"))
-			{
-				live.earthquake(tick);
-			}
-			if (f[3].startsWith("You chip off a part of the boulder") || f[3].startsWith("You mine out one"))
-			{
-				live.chip(tick);
-			}
-		}
-		else if (f.length >= 4 && f[1].equals("npc+"))
-		{
-			int id = Integer.parseInt(f[3]);
-			if (id >= 7808 && id <= 7816 && id % 2 == 0)
-			{
-				live.stageDone(tick, LiveGame.stageFinishedBy(id));
 			}
 		}
 	}

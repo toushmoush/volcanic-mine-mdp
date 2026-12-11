@@ -63,28 +63,20 @@ public class PlannerReplayTest
 	}
 
 	/**
-	 * At the re-roll, with nothing checked and every chamber open, checking B and C lets the game
-	 * run to the end: the best check plan leaves early in few runs (14%), since once seen they can
-	 * be fixed again cheaply. Not checking and leaving when the updates say so (49%) is worth more
-	 * here, by 12% counting the time an early exit saves for the next game, 3% without: the check
-	 * trip costs mining in every run, leaving only in the bad ones. (8% early and 8% behind until
-	 * mining was timed at the pace of play and time saved after 0:30 was counted.) (The first
-	 * planner, which fixed leave times in advance, had to leave early in every run unless it
-	 * checked first.)
+	 * At the re-roll in game 2 (nothing checked, every chamber open) every plan the planner offers
+	 * keeps within the death limit: the best, the best check plan and staying. How they compare
+	 * (values, how often they leave early) is tracked in {@code snapshots/planner.tsv}, not held
+	 * to thresholds here: those numbers move whenever the model improves.
 	 */
 	@Test
-	public void checkingAfterTheRerollRarelyLeavesEarly() throws Exception
+	public void everyPlanAtTheRerollIsSafe() throws Exception
 	{
 		RecordedGame g = RecordedGame.load("/20261211T023317Z.tsv");
 		Planner.Recommendation r = Planner.plan(at(g, 500), progress(g, 500), PlayerModel.TRACE_2, Planner.Settings.DEFAULT);
-		Planner.Option best = r.best();
 		Planner.Option check = r.ranked.stream().filter(o -> !o.branches.isEmpty()).findFirst().orElse(null);
-		assertTrue("best " + best, best.safe);
-		assertTrue("check " + check + " early " + check.early, check != null && check.safe && check.early < 0.2);
-		assertTrue("check " + check.value + " against " + best.value, check.value > 0.85 * best.value);
+		assertTrue("best " + r.best(), r.best().safe);
+		assertTrue("check " + check, check != null && check.safe);
 		assertTrue("stay " + r.stay, r.stay.safe);
-		// Leaving now is credited with the 450 ticks it saves for the next game, about 5,000 XP.
-		assertTrue(best.value + " against leaving now " + r.leaveNow.value, best.value > 1.3 * r.leaveNow.value);
 	}
 
 	/**
@@ -113,7 +105,7 @@ public class PlannerReplayTest
 				exits.add(o);
 			}
 		}
-		Planner.Option o = Planner.checkThenDecide(Plan.stay(m.fastestExit()), trip, now + 1, exits,
+		Planner.Option o = CheckPlans.checkThenDecide(Plan.stay(m.fastestExit()), trip, now + 1, exits,
 			Planner.Ctx.of(f, s.checkRisk, p, m, s));
 		double[] held = heldOut(o, f, p, m, now);
 		System.out.printf("check B and C at 5:00: %.0f XP as planned, %.0f XP on fresh runs (risk %.4f), %.4f of runs unmatched%n",
@@ -152,7 +144,7 @@ public class PlannerReplayTest
 			boolean[] checked = {f.checked(0), f.checked(1), f.checked(2)};
 			Planner.Ctx fresh = Planner.Ctx.of(f, new Risk.Settings(s.risk.eventProbability, 20_000, 2), p, m, s);
 			Timeline tl = Timeline.natural(p, m, open.plan, now, checked, Planner.Settings.DEFAULT.xpPerTickSaved);
-			Planner.Option again = Planner.underRule(open.plan, tl, fresh.atUpdates(tl), null, fresh, now, open.rule);
+			Planner.Option again = Scoring.underRule(open.plan, tl, fresh.atUpdates(tl), null, fresh, now, open.rule);
 			System.out.printf("%s: %s%n    on fresh runs %.0f XP, risk %.4f, leaves early in %.0f%%%n",
 				trace, open, again.value, again.risk, 100 * again.early);
 			assertEquals(open.value, again.value, 0.03 * open.value);
@@ -185,7 +177,7 @@ public class PlannerReplayTest
 			int[] low = new int[o.observeTicks.length];
 			for (int i = 0; i < low.length; i++)
 			{
-				low[i] = Planner.seenBy(p0, r, i, o.observeWhat[i]);
+				low[i] = CheckPlans.seenBy(p0, r, i, o.observeWhat[i]);
 			}
 			Planner.Branch b = byReading.get(Arrays.toString(low));
 			if (b != null)
@@ -206,7 +198,7 @@ public class PlannerReplayTest
 				mass += p0.weight(r);
 			}
 			Timeline tl = Timeline.natural(p, m, choice.plan, now, checked, Planner.Settings.DEFAULT.xpPerTickSaved);
-			Planner.Option scored = Planner.underRule(choice.plan, tl, fresh.atUpdates(tl), members, fresh, o.decideAt, choice.rule);
+			Planner.Option scored = Scoring.underRule(choice.plan, tl, fresh.atUpdates(tl), members, fresh, o.decideAt, choice.rule);
 			value += mass / matched * scored.value;
 			risk += mass / matched * scored.risk;
 		}

@@ -88,3 +88,20 @@ tasks.register('replayAdvice', JavaExec) {
 	maxHeapSize = '2g'
 	args project.findProperty('trace') ?: '', project.hasProperty('steps') ? 'steps' : ''
 }
+
+// The best plans at one moment of a recorded game, and why:
+// ./gradlew rankPlans -Ptrace=traces/<file>.tsv -Pat=<elapsed tick> [-Ptop=<n>]
+tasks.register('rankPlans', JavaExec) {
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'com.volcanicminemdp.PlanRanking'
+	maxHeapSize = '2g'
+	args project.findProperty('trace') ?: '', project.findProperty('at') ?: '0', project.findProperty('top') ?: ''
+}
+
+// The planner's numbers on every recorded game, written to snapshots/planner.tsv for committing
+// with the change that moved them: ./gradlew plannerSnapshot
+tasks.register('plannerSnapshot', JavaExec) {
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'com.volcanicminemdp.engine.PlannerSnapshot'
+	maxHeapSize = '2g'
+}

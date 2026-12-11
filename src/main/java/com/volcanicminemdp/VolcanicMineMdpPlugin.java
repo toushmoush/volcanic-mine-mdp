@@ -3,6 +3,7 @@ package com.volcanicminemdp;
 import com.google.inject.Provides;
 import com.volcanicminemdp.engine.LiveGame;
 import com.volcanicminemdp.engine.MineRules;
+import com.volcanicminemdp.engine.PlayerModel;
 import com.volcanicminemdp.engine.Rewards;
 import com.volcanicminemdp.engine.VentFilter;
 import java.io.IOException;
@@ -100,6 +101,12 @@ public class VolcanicMineMdpPlugin extends Plugin
 
 	@Inject
 	private VolcanicMineMdpOverlay overlay;
+
+	/**
+	 * The player the advice is for: their pace, stage changes and trip times. The one place the
+	 * model is chosen; everything downstream takes it from the game.
+	 */
+	private static final PlayerModel PLAYER = PlayerModel.TRACE_2;
 
 	/** The game being followed, or null. Changed on the client thread; read by the planner to drop stale plans. */
 	private volatile LiveGame live;
@@ -215,7 +222,7 @@ public class VolcanicMineMdpPlugin extends Plugin
 			}
 			if (live == null && (value == 1 || value == LiveGame.PHASE_GAME))
 			{
-				live = new LiveGame(VentFilter.Settings.DEFAULT);
+				live = new LiveGame(VentFilter.Settings.DEFAULT, PLAYER);
 				advice = null;
 				replan = false;
 				plannedChambers = -1;

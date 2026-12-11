@@ -30,6 +30,27 @@ public final class Plan
 		}
 	}
 
+	/**
+	 * One trip as the plan is timed now: when it sets off, and for each of its stops the tick it is
+	 * made (-1 if already behind the player: a start trip planned after the game began) and
+	 * whether it is a change made only if the trip's own check says so.
+	 */
+	public static final class Step
+	{
+		public final Choice choice;
+		public final int departs;
+		public final int[] ticks;
+		public final boolean[] ifNeeded;
+
+		Step(Choice choice, int departs, int[] ticks, boolean[] ifNeeded)
+		{
+			this.choice = choice;
+			this.departs = departs;
+			this.ticks = ticks;
+			this.ifNeeded = ifNeeded;
+		}
+	}
+
 	private final List<Choice> choices;
 	private final TripOption exit;
 

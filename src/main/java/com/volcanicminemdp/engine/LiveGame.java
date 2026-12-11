@@ -41,9 +41,13 @@ public final class LiveGame
 	private int stage = 1;
 	private int hitsLeft = Rewards.STAGE_HITS[0];
 
-	public LiveGame(VentFilter.Settings settings)
+	/** The player whose game this is: their stage changes, and what the planner plans for. */
+	public final PlayerModel model;
+
+	public LiveGame(VentFilter.Settings settings, PlayerModel model)
 	{
 		this.settings = settings;
+		this.model = model;
 	}
 
 	/** The game proper started on this tick (the phase varbit went to 2). */
@@ -232,12 +236,12 @@ public final class LiveGame
 
 	/**
 	 * The progress now. Between a stage's end and the first chip of the next, the rest of the
-	 * stage change is still to come (the user's, {@link PlayerModel#TRACE_2}): planned from the
-	 * moment a stage ends, the plan would otherwise start mining the next one at once.
+	 * stage change is still to come: planned from the moment a stage ends, the plan would
+	 * otherwise start mining the next one at once.
 	 */
 	public Progress progress()
 	{
-		int change = changeSince < 0 || elapsed() < 0 ? 0 : Math.max(0, PlayerModel.TRACE_2.transitionTicks - (elapsed() - changeSince));
+		int change = changeSince < 0 || elapsed() < 0 ? 0 : Math.max(0, model.transitionTicks - (elapsed() - changeSince));
 		return new Progress(points, flips, chambers, stage, hitsLeft, stage > Rewards.STAGES ? 0 : change);
 	}
 
@@ -247,18 +251,20 @@ public final class LiveGame
 	/** What a planner on another thread needs: a copy of the filter and the progress now. */
 	public Snapshot snapshot()
 	{
-		return filter == null ? null : new Snapshot(filter.copy(), progress());
+		return filter == null ? null : new Snapshot(filter.copy(), progress(), model);
 	}
 
 	public static final class Snapshot
 	{
 		public final VentFilter belief;
 		public final Progress progress;
+		public final PlayerModel model;
 
-		Snapshot(VentFilter belief, Progress progress)
+		Snapshot(VentFilter belief, Progress progress, PlayerModel model)
 		{
 			this.belief = belief;
 			this.progress = progress;
+			this.model = model;
 		}
 	}
 }

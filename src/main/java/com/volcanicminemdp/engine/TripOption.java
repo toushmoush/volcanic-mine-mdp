@@ -39,7 +39,7 @@ public final class TripOption
 	/** Ticks from leaving to each stop's effect. */
 	final double[] offsets;
 
-	TripOption(String name, Anchor anchor, int stage, double total, double direct, Kind[] kinds, int[] targets, double[] offsets)
+	public TripOption(String name, Anchor anchor, int stage, double total, double direct, Kind[] kinds, int[] targets, double[] offsets)
 	{
 		if (kinds.length != targets.length || kinds.length != offsets.length || total < direct)
 		{
@@ -64,6 +64,18 @@ public final class TripOption
 	public int stops()
 	{
 		return kinds.length;
+	}
+
+	/** What stop {@code i} does. */
+	public Kind kind(int i)
+	{
+		return kinds[i];
+	}
+
+	/** The vent (0-2, A-C) stop {@code i} checks, or whose chamber it changes. */
+	public int target(int i)
+	{
+		return targets[i];
 	}
 
 	public boolean toggles()
