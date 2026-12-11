@@ -140,16 +140,3 @@ recorded at 89 Mining with a dragon pickaxe.
   removed at Jagex's request".
 - UVM's Plugin Hub build at commit 77bcfe9 (2026-11-04) includes its collapse predictor and solo guide.
 - Never add menu entries, inject input, or automate anything. Advice is display-only.
-
-## Git identity
-
-This repo is published under a pseudonym. Commit only with the repo-local `user.name` and the
-GitHub noreply `user.email`. Never use the machine's global git identity, and never put a real name,
-email or username in committed files. A local `.git/hooks/pre-commit` refuses commits whose author
-or committer email is not a `@users.noreply.github.com` address, whose staged changes add any of
-the owner's real-identity strings (listed only in the hook), or whose timestamp offset is not
-`+0000`. That hook is not committed, so recreate it if the repo is ever re-cloned.
-
-Commits are recorded in UTC. Commit with `git ci` (a repo-local alias for `TZ=UTC git commit`) or
-prefix git with `TZ=UTC`. An IDE commit without `TZ=UTC` in its environment is refused by the hook.
-Rebases and amends need `TZ=UTC` too, because they rewrite the committer timestamp.
