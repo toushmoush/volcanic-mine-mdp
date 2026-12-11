@@ -10,7 +10,7 @@ import java.time.format.DateTimeFormatter;
  */
 final class Trace
 {
-	static final int FORMAT_VERSION = 1;
+	static final int FORMAT_VERSION = 2;
 
 	private static final DateTimeFormatter FILE_NAME =
 		DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'").withZone(ZoneOffset.UTC);

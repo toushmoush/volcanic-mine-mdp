@@ -10,8 +10,11 @@ import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Actor;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
+import net.runelite.api.EquipmentInventorySlot;
 import net.runelite.api.GameObject;
 import net.runelite.api.GameState;
+import net.runelite.api.Item;
+import net.runelite.api.ItemContainer;
 import net.runelite.api.NPC;
 import net.runelite.api.Player;
 import net.runelite.api.Skill;
@@ -28,6 +31,7 @@ import net.runelite.api.events.NpcDespawned;
 import net.runelite.api.events.NpcSpawned;
 import net.runelite.api.events.StatChanged;
 import net.runelite.api.events.VarbitChanged;
+import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
@@ -149,7 +153,8 @@ public class VolcanicMineMdpPlugin extends Plugin
 	{
 		if (trace != null && event.getSkill() == Skill.MINING)
 		{
-			trace.add(client.getTickCount(), "xp", event.getXp());
+			// Level and boosted level too, so boosts (e.g. the dragon pickaxe special) show up.
+			trace.add(client.getTickCount(), "xp", event.getXp(), event.getLevel(), event.getBoostedLevel());
 		}
 	}
 
@@ -219,11 +224,49 @@ public class VolcanicMineMdpPlugin extends Plugin
 		lastAnimation = Integer.MIN_VALUE;
 		int tick = client.getTickCount();
 		trace.add(tick, "meta", "instanced", client.getTopLevelWorldView().isInstance());
+		trace.add(tick, "meta", "mining", client.getRealSkillLevel(Skill.MINING),
+			client.getBoostedSkillLevel(Skill.MINING));
+		recordPickaxes(tick);
 		for (int varbit : VARBITS)
 		{
 			trace.add(tick, "var0", varbitName(varbit), client.getVarbitValue(varbit));
 		}
 		log.debug("Started Volcanic Mine trace {}", trace.fileName());
+	}
+
+	/** The hit rate depends on the pickaxe, so note every pickaxe worn or carried. */
+	private void recordPickaxes(int tick)
+	{
+		ItemContainer worn = client.getItemContainer(InventoryID.WORN);
+		if (worn != null)
+		{
+			Item weapon = worn.getItem(EquipmentInventorySlot.WEAPON.getSlotIdx());
+			if (weapon != null)
+			{
+				recordIfPickaxe(tick, "worn", weapon.getId());
+			}
+		}
+		ItemContainer inventory = client.getItemContainer(InventoryID.INV);
+		if (inventory != null)
+		{
+			for (Item item : inventory.getItems())
+			{
+				recordIfPickaxe(tick, "inventory", item.getId());
+			}
+		}
+	}
+
+	private void recordIfPickaxe(int tick, String where, int itemId)
+	{
+		if (itemId <= 0)
+		{
+			return;
+		}
+		String name = client.getItemDefinition(itemId).getName();
+		if (name.toLowerCase().contains("pickaxe"))
+		{
+			trace.add(tick, "meta", "pickaxe", where, itemId, name);
+		}
 	}
 
 	private void finishTrace(String reason)

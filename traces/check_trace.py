@@ -1,4 +1,4 @@
-"""Check a recorder trace (TSV, format 1) against the vent and stability model in CLAUDE.md.
+"""Check a recorder trace (TSV, format 1 or 2) against the vent and stability model in CLAUDE.md.
 
 Usage: python check_trace.py TRACE.tsv
 

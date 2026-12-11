@@ -16,7 +16,7 @@ public class TraceTest
 		trace.add(242, "var", "phase", 2);
 		trace.add(285, "chat", "GAMEMESSAGE", "line\tone\nline two");
 
-		assertEquals("#volcanic-mine-mdp trace\tformat 1\n"
+		assertEquals("#volcanic-mine-mdp trace\tformat 2\n"
 			+ "#started\t2026-12-11T01:47:51Z\n"
 			+ "242\tvar\tphase\t2\n"
 			+ "285\tchat\tGAMEMESSAGE\tline one line two\n", trace.text());
