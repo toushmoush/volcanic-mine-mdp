@@ -295,9 +295,15 @@ recorded at 89 Mining with a dragon pickaxe.
     fix or leave if needed" had no fair baseline).
     - At 5:00 in game 2 waiting to the 575 update is worth 8,102 XP, level with the stage 3
       detour to check B and C (8,078): that check's earlier 2× lead over no checks was the bias.
-    - At 5:00 in game 4 (stability 93, rising to the cap) checks still win, 10,441 for the
-      detour and 9,830 checking on the 3→4 float against 6,947 waiting: at 100 an update hides
-      how good the vents are, so it says little.
+    - At 5:00 in game 4 (stability 93, rising to the cap) checks scored 10,441 for the detour
+      and 9,830 checking on the 3→4 float against 6,947 waiting. That gap is mostly the planner,
+      not the cap: after its one decision a wait plan is open-loop again. A rule that just keeps
+      mining and leaves at the first update showing stability below 80 is worth 10,143 there
+      with no run below the floor (and leaves early in 72% of runs, since nothing is fixed with
+      every chamber open). Updates at the cap still show a drop as soon as it starts.
+    - The same rule in game 2 (stability 63): 7,125 at a threshold of 75 (risk 0.07%). Doing
+      nothing at 5:00 with every chamber open puts 45% of runs below the floor by the end; it is
+      fixing, not leaving, that lets a game run to the end.
     - Held out like check plans (`aWaitPlansValueHoldsUpOnFreshRuns`): 8,092 and 6,945.
   - Known gaps, most important first:
     1. Each plan decides once. What it does after its check or update is scored as if nothing
