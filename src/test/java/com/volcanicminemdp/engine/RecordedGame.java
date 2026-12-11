@@ -26,6 +26,11 @@ final class RecordedGame
 	final int[] chambers = new int[MineRules.ERUPTION_TICK + 1];
 	final int[] stability = new int[MineRules.ERUPTION_TICK + 1];
 	final boolean[] earthquake = new boolean[MineRules.ERUPTION_TICK + 1];
+	/** Points held, chamber flips made, boulder stage (6 when finished) and hits left in it. */
+	final int[] points = new int[MineRules.ERUPTION_TICK + 1];
+	final int[] flips = new int[MineRules.ERUPTION_TICK + 1];
+	final int[] stage = new int[MineRules.ERUPTION_TICK + 1];
+	final int[] hitsLeft = new int[MineRules.ERUPTION_TICK + 1];
 	/** Whether the trace recorded chat at all (the first trace did not). */
 	final boolean hasChat;
 
@@ -52,6 +57,10 @@ final class RecordedGame
 		int c = VentFilter.UNKNOWN;
 		int ch = 0;
 		int st = 0;
+		int pts = 0;
+		int fl = 0;
+		int stg = 1;
+		int left = Rewards.STAGE_HITS[0];
 		int i = 0;
 		for (int e = -t0; e <= MineRules.ERUPTION_TICK; e++)
 		{
@@ -71,7 +80,21 @@ final class RecordedGame
 						c = vent(value);
 						break;
 					case "chamberStatus":
+						if (e >= 1 && value != ch)
+						{
+							fl++;
+						}
 						ch = value;
+						break;
+					case "points":
+						pts = value;
+						break;
+					case "hit":
+						left = Math.max(0, left - 1);
+						break;
+					case "stageDone":
+						stg++;
+						left = stg <= Rewards.STAGES ? Rewards.STAGE_HITS[stg - 1] : 0;
 						break;
 					case "stability":
 						st = value;
@@ -88,6 +111,10 @@ final class RecordedGame
 				chambers[e] = ch;
 				stability[e] = st;
 				earthquake[e] = quakeTicks.contains(tick);
+				points[e] = pts;
+				flips[e] = fl;
+				stage[e] = stg;
+				hitsLeft[e] = left;
 			}
 		}
 	}
@@ -133,6 +160,21 @@ final class RecordedGame
 					if (f[3].contains(EARTHQUAKE))
 					{
 						quakes.add(Integer.parseInt(f[0]));
+					}
+					if (f[3].startsWith("You chip off a part of the boulder") || f[3].startsWith("You mine out one"))
+					{
+						vars.add(new int[]{Integer.parseInt(f[0]), 1});
+						names.add("hit");
+					}
+				}
+				else if (f.length >= 4 && f[1].equals("npc+"))
+				{
+					// Floating boulder NPCs 7808, 7810, ... mark a finished stage.
+					int id = Integer.parseInt(f[3]);
+					if (id >= 7808 && id <= 7816 && id % 2 == 0)
+					{
+						vars.add(new int[]{Integer.parseInt(f[0]), id});
+						names.add("stageDone");
 					}
 				}
 				else if (f.length == 1)

@@ -23,8 +23,11 @@ public final class VentFilter
 	/** Assumptions the filter cannot learn within one game. */
 	public static final class Settings
 	{
-		/** Uniform 0-100 for both: the true ranges are not established (see CLAUDE.md). */
-		public static final Settings DEFAULT = new Settings(0, 100, 0, 100, 0.1);
+		/**
+		 * The stated ranges: vents start in 30-70 and re-roll in 25-75 (UVM, masterByro). Every value
+		 * pinned down so far fits them; a game that does not will show up as a reset.
+		 */
+		public static final Settings DEFAULT = new Settings(30, 70, 25, 75, 0.1);
 
 		final int startLow;
 		final int startHigh;
@@ -90,6 +93,17 @@ public final class VentFilter
 	{
 		VentFilter f = new VentFilter(settings, 0, MineRules.START_STABILITY);
 		f.fillUniform(settings.startLow, settings.startHigh);
+		return f;
+	}
+
+	/** A belief certain of every vent, as when all three are checked at {@code state}'s tick. */
+	public static VentFilter known(MineState state, Settings settings)
+	{
+		VentFilter f = new VentFilter(settings, state.elapsed(), state.stability());
+		f.observed[0] = state.ventA();
+		f.observed[1] = state.ventB();
+		f.observed[2] = state.ventC();
+		f.fillUniform(MineRules.VENT_MIN, MineRules.VENT_MAX);
 		return f;
 	}
 
@@ -315,6 +329,12 @@ public final class VentFilter
 		}
 		System.arraycopy(from, 0, low, 0, 3);
 		System.arraycopy(to, 0, high, 0, 3);
+	}
+
+	/** Whether vent 0 (A), 1 (B) or 2 (C) is checked, so the client shows its value. */
+	public boolean checked(int vent)
+	{
+		return observed[vent] != UNKNOWN;
 	}
 
 	/** Ticks elapsed since the game started. */
