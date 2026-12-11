@@ -29,8 +29,20 @@ public class SimulatorTest
 		s = run(s, 24);
 		assertEquals(50, s.stability());
 		s = Simulator.step(s, false);
-		// At 25 the vents are 26 (two moves): score 9 each, -25 + 27 = +2.
-		assertEquals(52, s.stability());
+		// At 25 the vents are 26 (two moves): score 9 each, -25 + 27 = +2, plus the first-update +1.
+		assertEquals(53, s.stability());
+		s = run(s, 50);
+		// At 50 the vents are 20: score 7 each, -25 + 21 = -4, no bonus.
+		assertEquals(49, s.stability());
+	}
+
+	@Test
+	public void firstUpdateMatchesBothRecordedGames()
+	{
+		// Game 2, elapsed 25: A=43, B=72, C=59 -> formula +12, observed 50 -> 63.
+		assertEquals(63, Simulator.step(new MineState(24, 43, 72, 59, MineRules.CHAMBER_B, 50), false).stability());
+		// Game 1, elapsed 25: A=42, B=44, C=38 -> formula +17, observed 50 -> 68.
+		assertEquals(68, Simulator.step(new MineState(24, 42, 44, 38, MineRules.CHAMBER_A, 50), false).stability());
 	}
 
 	@Test

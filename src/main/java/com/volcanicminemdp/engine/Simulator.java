@@ -38,26 +38,56 @@ public final class Simulator
 		int c = state.ventC();
 		if (MineRules.isMoveTick(elapsed) && !event)
 		{
-			// Order C, B, A, each seeing the others' values from before this move.
-			int slowC = (MineRules.inBand(a) ? 1 : 0) + (MineRules.inBand(b) ? 1 : 0);
-			int slowB = MineRules.inBand(a) ? 1 : 0;
-			int newC = MineRules.drift(c, state.blocked(CHAMBER_C), slowC);
-			int newB = MineRules.drift(b, state.blocked(CHAMBER_B), slowB);
-			int newA = MineRules.drift(a, state.blocked(CHAMBER_A), 0);
-			a = newA;
-			b = newB;
-			c = newC;
+			int moved = moveVents(a, b, c, state.chambers());
+			a = ventA(moved);
+			b = ventB(moved);
+			c = ventC(moved);
 		}
+		int stability = nextStability(state.stability(), a, b, c, elapsed, event);
+		return new MineState(elapsed, a, b, c, state.chambers(), stability);
+	}
 
-		int stability = state.stability();
+	/**
+	 * One vent move, packed as {@code a << 16 | b << 8 | c}: order C, B, A, each seeing the others'
+	 * values from before this move. Shared with {@link VentFilter}, which steps many states at once.
+	 */
+	static int moveVents(int a, int b, int c, int chambers)
+	{
+		int slowC = (MineRules.inBand(a) ? 1 : 0) + (MineRules.inBand(b) ? 1 : 0);
+		int slowB = MineRules.inBand(a) ? 1 : 0;
+		int newC = MineRules.drift(c, (chambers & CHAMBER_C) != 0, slowC);
+		int newB = MineRules.drift(b, (chambers & CHAMBER_B) != 0, slowB);
+		int newA = MineRules.drift(a, (chambers & CHAMBER_A) != 0, 0);
+		return newA << 16 | newB << 8 | newC;
+	}
+
+	static int ventA(int packed)
+	{
+		return packed >>> 16;
+	}
+
+	static int ventB(int packed)
+	{
+		return packed >>> 8 & 0xff;
+	}
+
+	static int ventC(int packed)
+	{
+		return packed & 0xff;
+	}
+
+	/** Stability after tick {@code elapsed}, given the vents after that tick's move. */
+	static int nextStability(int stability, int a, int b, int c, int elapsed, boolean event)
+	{
 		if (MineRules.isUpdateTick(elapsed) && !event)
 		{
-			stability = Math.min(MineRules.MAX_STABILITY, stability + MineRules.stabilityChange(a, b, c));
+			int bonus = elapsed == MineRules.UPDATE_PERIOD ? MineRules.FIRST_UPDATE_BONUS : 0;
+			return Math.min(MineRules.MAX_STABILITY, stability + MineRules.stabilityChange(a, b, c) + bonus);
 		}
-		else if (elapsed == MineRules.ERUPTION_TICK)
+		if (elapsed == MineRules.ERUPTION_TICK)
 		{
-			stability = MineRules.ERUPTION_STABILITY;
+			return MineRules.ERUPTION_STABILITY;
 		}
-		return new MineState(elapsed, a, b, c, state.chambers(), stability);
+		return stability;
 	}
 }

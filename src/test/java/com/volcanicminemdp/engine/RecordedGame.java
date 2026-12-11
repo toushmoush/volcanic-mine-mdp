@@ -1,0 +1,152 @@
+package com.volcanicminemdp.engine;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * What the client showed on each tick of a recorded game, indexed by ticks elapsed since the game
+ * started (0 to the eruption): vents ({@link VentFilter#UNKNOWN} when unchecked), chambers,
+ * stability, and whether an earthquake message appeared. Values are as at the end of the tick.
+ */
+final class RecordedGame
+{
+	private static final String EARTHQUAKE = "A sudden earthquake strikes the cavern!";
+
+	final int t0;
+	final int[] ventA = new int[MineRules.ERUPTION_TICK + 1];
+	final int[] ventB = new int[MineRules.ERUPTION_TICK + 1];
+	final int[] ventC = new int[MineRules.ERUPTION_TICK + 1];
+	final int[] chambers = new int[MineRules.ERUPTION_TICK + 1];
+	final int[] stability = new int[MineRules.ERUPTION_TICK + 1];
+	final boolean[] earthquake = new boolean[MineRules.ERUPTION_TICK + 1];
+	/** Whether the trace recorded chat at all (the first trace did not). */
+	final boolean hasChat;
+
+	private RecordedGame(List<int[]> vars, List<String> names, Set<Integer> quakeTicks, boolean hasChat)
+	{
+		this.hasChat = hasChat;
+		int start = -1;
+		for (int i = 0; i < vars.size(); i++)
+		{
+			if (names.get(i).equals("phase") && vars.get(i)[1] == 2)
+			{
+				start = vars.get(i)[0];
+				break;
+			}
+		}
+		if (start < 0)
+		{
+			throw new IllegalArgumentException("no game start in trace");
+		}
+		t0 = start;
+
+		int a = VentFilter.UNKNOWN;
+		int b = VentFilter.UNKNOWN;
+		int c = VentFilter.UNKNOWN;
+		int ch = 0;
+		int st = 0;
+		int i = 0;
+		for (int e = -t0; e <= MineRules.ERUPTION_TICK; e++)
+		{
+			int tick = t0 + e;
+			for (; i < vars.size() && vars.get(i)[0] <= tick; i++)
+			{
+				int value = vars.get(i)[1];
+				switch (names.get(i))
+				{
+					case "ventA":
+						a = vent(value);
+						break;
+					case "ventB":
+						b = vent(value);
+						break;
+					case "ventC":
+						c = vent(value);
+						break;
+					case "chamberStatus":
+						ch = value;
+						break;
+					case "stability":
+						st = value;
+						break;
+					default:
+						break;
+				}
+			}
+			if (e >= 0)
+			{
+				ventA[e] = a;
+				ventB[e] = b;
+				ventC[e] = c;
+				chambers[e] = ch;
+				stability[e] = st;
+				earthquake[e] = quakeTicks.contains(tick);
+			}
+		}
+	}
+
+	private static int vent(int value)
+	{
+		return value == 127 ? VentFilter.UNKNOWN : value;
+	}
+
+	int vent(int which, int elapsed)
+	{
+		return which == 0 ? ventA[elapsed] : which == 1 ? ventB[elapsed] : ventC[elapsed];
+	}
+
+	static RecordedGame load(String resource) throws IOException
+	{
+		List<int[]> vars = new ArrayList<>();
+		List<String> names = new ArrayList<>();
+		Set<Integer> quakes = new HashSet<>();
+		boolean chat = false;
+		try (InputStream in = RecordedGame.class.getResourceAsStream(resource))
+		{
+			if (in == null)
+			{
+				throw new IOException("missing test resource " + resource);
+			}
+			BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+			for (String line; (line = reader.readLine()) != null; )
+			{
+				if (line.isEmpty() || line.startsWith("#"))
+				{
+					continue;
+				}
+				String[] f = line.split("\t");
+				if (f.length >= 4 && (f[1].equals("var") || f[1].equals("var0")))
+				{
+					vars.add(new int[]{Integer.parseInt(f[0]), Integer.parseInt(f[3])});
+					names.add(f[2]);
+				}
+				else if (f.length >= 4 && f[1].equals("chat"))
+				{
+					chat = true;
+					if (f[3].contains(EARTHQUAKE))
+					{
+						quakes.add(Integer.parseInt(f[0]));
+					}
+				}
+				else if (f.length == 1)
+				{
+					// First trace: "242 progress = 2"
+					String[] w = line.trim().split(" ");
+					if (w.length == 4 && w[2].equals("="))
+					{
+						vars.add(new int[]{Integer.parseInt(w[0]), Integer.parseInt(w[3])});
+						names.add(w[1].equals("progress") ? "phase" : w[1]);
+					}
+				}
+			}
+		}
+		return new RecordedGame(vars, names, quakes, chat);
+	}
+}

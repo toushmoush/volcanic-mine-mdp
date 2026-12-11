@@ -18,6 +18,12 @@ public final class MineRules
 	public static final int ERUPTION_TICK = 950;
 
 	public static final int START_STABILITY = 50;
+	/**
+	 * The first update of the game (elapsed 25) came out exactly 1 above the formula in both recorded
+	 * games. Equally consistent: stability starts at 51 internally while showing 50. The two differ
+	 * only when an event cancels the first update (elapsed 25 is an event tick).
+	 */
+	public static final int FIRST_UPDATE_BONUS = 1;
 	public static final int MAX_STABILITY = 100;
 	public static final int ERUPTION_STABILITY = 5;
 
