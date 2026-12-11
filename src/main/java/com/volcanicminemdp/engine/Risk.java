@@ -491,6 +491,86 @@ public final class Risk
 		return new Paths(runs, belowTick, collapseTick, lowestOf, observed, observedStability);
 	}
 
+	/**
+	 * Run {@code r} again under {@code plan} until {@code fixAt}, where every chamber is set to drive
+	 * its vent towards 50 (blocked below 50, open above; left as planned at 50) and kept so. Writes
+	 * the run's stability after each of {@code updates} (ascending) into {@code stability}, and
+	 * returns {below-floor tick, collapse tick, chambers changed at the fix (a bit mask)}.
+	 */
+	static int[] rescue(Runs runs, int r, ChamberPlan plan, int fixAt, int horizon, int floor, int[] updates, byte[] stability)
+	{
+		int start = runs.start;
+		int packed = runs.vents[r];
+		long bits = runs.events[r];
+		int a = Simulator.ventA(packed);
+		int b = Simulator.ventB(packed);
+		int c = Simulator.ventC(packed);
+		int s = runs.stability;
+		int below = s < floor ? start : Paths.NEVER;
+		int collapsed = Paths.NEVER;
+		int fixed = -1;
+		int changed = 0;
+		int e = 0;
+		int o = 0;
+		for (int t = start + 1; t <= horizon && collapsed == Paths.NEVER; t++)
+		{
+			boolean move = MineRules.isMoveTick(t);
+			if (!move && !MineRules.isUpdateTick(t))
+			{
+				continue;
+			}
+			while (o < updates.length && updates[o] < t)
+			{
+				stability[o++] = clamp(s);
+			}
+			if (fixed < 0 && t >= fixAt)
+			{
+				int planned = plan.at(t);
+				fixed = towardHalf(MineRules.CHAMBER_A, a, planned) | towardHalf(MineRules.CHAMBER_B, b, planned)
+					| towardHalf(MineRules.CHAMBER_C, c, planned);
+				changed = fixed ^ planned;
+			}
+			int chambers = fixed >= 0 ? fixed : plan.at(t);
+			while (e < runs.eventTicks.length && runs.eventTicks[e] < t)
+			{
+				e++;
+			}
+			boolean event = e < runs.eventTicks.length && runs.eventTicks[e] == t && (bits >>> e & 1) != 0;
+			if (move && !event)
+			{
+				int moved = Simulator.moveVents(a, b, c, chambers);
+				a = Simulator.ventA(moved);
+				b = Simulator.ventB(moved);
+				c = Simulator.ventC(moved);
+			}
+			s = Simulator.nextStability(s, a, b, c, t, event);
+			if (below == Paths.NEVER && s < floor)
+			{
+				below = t;
+			}
+			if (s <= 0)
+			{
+				collapsed = t;
+			}
+		}
+		while (o < updates.length)
+		{
+			stability[o++] = clamp(s);
+		}
+		return new int[]{below, collapsed, changed};
+	}
+
+	/** The chamber bit that drives a vent towards 50: blocked (it rises) below 50, open above. */
+	private static int towardHalf(int bit, int vent, int planned)
+	{
+		return vent < 50 ? bit : vent > 50 ? 0 : planned & bit;
+	}
+
+	private static byte clamp(int s)
+	{
+		return (byte) Math.max(-100, Math.min(MineRules.MAX_STABILITY, s));
+	}
+
 	private static void observe(int[][] vents, byte[][] stability, int i, int r, int packed, int s)
 	{
 		if (vents != null)

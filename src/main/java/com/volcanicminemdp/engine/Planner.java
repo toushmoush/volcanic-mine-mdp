@@ -74,6 +74,21 @@ public final class Planner
 	private static final double MARGIN_LOW = -60;
 	private static final double MARGIN_HIGH = 200;
 	private static final int MARGIN_STEPS = 8;
+	/**
+	 * A rescue: when the leave rule fires, check the vents and set every chamber to drive its vent
+	 * towards 50, then go back to mining. It costs this many ticks of mining, and the chambers are
+	 * set this many ticks after the update that set it off. Guesses from the measured stage 3 check
+	 * of B and C (81 ticks round trip) plus A and the chambers; to be measured.
+	 */
+	static final int RESCUE_TICKS = 110;
+	static final int RESCUE_FIX_AT = 80;
+	/** How far above the leave margin a rescue may be set off: each is searched. */
+	private static final double[] RESCUE_ABOVE = {15, 30, 50};
+	/**
+	 * Rescues are searched only for this many of the best plans that leave early, after every plan
+	 * is scored without: they are slow to score and only help plans that would otherwise leave.
+	 */
+	private static final int RESCUE_CANDIDATES = 30;
 
 	public static final class Settings
 	{
@@ -125,11 +140,29 @@ public final class Planner
 
 		public final double margin;
 		public final double trend;
+		/**
+		 * Before leaving: the first time the projection is under the floor plus this (but not under
+		 * the floor plus {@code margin}), check every vent and fix every chamber, if there is mining
+		 * left after it. A fix takes a while to turn stability round, so this has to fire earlier
+		 * than leaving would. Negative infinity: never.
+		 */
+		public final double rescueMargin;
 
 		public LeaveRule(double margin, double trend)
 		{
+			this(margin, trend, Double.NEGATIVE_INFINITY);
+		}
+
+		public LeaveRule(double margin, double trend, double rescueMargin)
+		{
 			this.margin = margin;
 			this.trend = trend;
+			this.rescueMargin = rescueMargin;
+		}
+
+		boolean rescues()
+		{
+			return rescueMargin > margin;
 		}
 
 		/**
@@ -153,7 +186,9 @@ public final class Planner
 		public String toString()
 		{
 			return margin == Double.NEGATIVE_INFINITY ? "never early"
-				: String.format("leave when projected within %.0f of the floor%s", margin, trend == 0 ? "" : ", with the trend");
+				: String.format("%sleave when projected within %.0f of the floor%s",
+				rescues() ? String.format("check and fix when projected within %.0f, ", rescueMargin) : "",
+				margin, trend == 0 ? "" : ", with the trend");
 		}
 	}
 
@@ -176,6 +211,14 @@ public final class Planner
 		public final double early;
 		/** Whether the plan ever leaves early. */
 		public final boolean forced;
+		/**
+		 * Among runs that leave early: the mean ticks early, and the share that would have gone below
+		 * the floor had they stayed (the rest are false alarms the risk limit pays for). NaN if none.
+		 */
+		/** Chance the rule sets off a check-and-fix trip (a rescue). */
+		public double rescued;
+		public double earlyBy = Double.NaN;
+		public double earlyNeeded = Double.NaN;
 		/** Expected points when out. */
 		public final double points;
 		/** Whether {@code risk} is within the limit. */
@@ -216,6 +259,9 @@ public final class Planner
 		{
 			this(plan, e.value, e.risk, e.collapse, e.leave, e.early, e.points, safe, rule,
 				Collections.emptyList(), -1, new int[0], new int[0]);
+			this.earlyBy = e.early > 0 ? e.earlyBy : Double.NaN;
+			this.earlyNeeded = e.early > 0 ? e.earlyNeeded : Double.NaN;
+			this.rescued = e.rescued;
 		}
 
 		/**
@@ -260,8 +306,9 @@ public final class Planner
 		{
 			String then = branches.isEmpty() ? ""
 				: "; seen by " + decideAt + ", then: " + String.join(" | ", decisions());
-			String leaving = branches.isEmpty() && early > 0
-				? String.format(", leaves early in %.0f%% (%s)", 100 * early, rule) : "";
+			String leaving = branches.isEmpty() && (early > 0 || rescued > 0)
+				? String.format(", %sleaves early in %.0f%% (%s)",
+				rescued > 0 ? String.format("checks and fixes in %.0f%%, ", 100 * rescued) : "", 100 * early, rule) : "";
 			return String.format("%s%s: %.0f XP, %.0f points, P(below floor) %.4f%s%s", plan, then, value, points, risk,
 				leaving, safe ? "" : " UNSAFE");
 		}
@@ -424,7 +471,23 @@ public final class Planner
 		}
 
 		// Plans are scored independently, so in parallel; the order of the results is kept.
-		List<Option> scored = plans.parallelStream().map(p -> scorePlan(p, c)).collect(Collectors.toList());
+		List<Option> scored = plans.parallelStream().map(p -> scorePlan(p, c, false)).collect(Collectors.toList());
+		List<Integer> leaving = new ArrayList<>();
+		for (int i = 0; i < scored.size(); i++)
+		{
+			Option o = scored.get(i);
+			if (o != null && o.early > 0)
+			{
+				leaving.add(i);
+			}
+		}
+		leaving.sort(Comparator.comparing((Integer i) -> !scored.get(i).safe).thenComparingDouble(i -> -scored.get(i).value));
+		List<Integer> again = leaving.subList(0, Math.min(RESCUE_CANDIDATES, leaving.size()));
+		List<Option> rescued = again.parallelStream().map(i -> scorePlan(plans.get(i), c, true)).collect(Collectors.toList());
+		for (int k = 0; k < again.size(); k++)
+		{
+			scored.set(again.get(k), rescued.get(k));
+		}
 		List<Option> options = new ArrayList<>(plans.size());
 		Option stay = scored.get(0); // the base plan, first
 		for (Option o : scored)
@@ -526,12 +589,37 @@ public final class Planner
 	}
 
 	/** Expected outcomes of one way of leaving, over a set of runs. */
+	/** A run after a rescue set off at tick {@code at}: when it falls below the floor and collapses. */
+	private static final class Rescue
+	{
+		final int at;
+		final int below;
+		final int collapse;
+		/** Flips the rescue made that still pay. */
+		final int flips;
+		/** Stability after each of the context's updates. */
+		final byte[] stability;
+
+		Rescue(int at, int below, int collapse, int flips, byte[] stability)
+		{
+			this.at = at;
+			this.below = below;
+			this.collapse = collapse;
+			this.flips = flips;
+			this.stability = stability;
+		}
+	}
+
 	private static final class Eval
 	{
 		double value;
 		double risk;
 		double collapse;
 		double early;
+		/** Among runs leaving early: ticks early, and whether staying would have gone below the floor. */
+		double earlyBy;
+		double earlyNeeded;
+		double rescued;
 		double points;
 		int leave = Integer.MAX_VALUE;
 	}
@@ -556,6 +644,10 @@ public final class Planner
 		private final int carryAt;
 		private final double hitsAtReroll;
 		private final int flipsAtReroll;
+		/** For rescues: the plan's chambers, each decision's index in {@code c.updates}, and their outcomes. */
+		private final ChamberPlan chambers;
+		private final int[] decideUpdate;
+		private final Rescue[][] rescues;
 
 		Scorer(Timeline tl, Risk.Paths paths, int[] members, Ctx c, int earliest)
 		{
@@ -587,10 +679,14 @@ public final class Planner
 				}
 			}
 			decide = new int[at.size()];
+			decideUpdate = new int[at.size()];
 			for (int k = 0; k < decide.length; k++)
 			{
 				decide[k] = c.updates[at.get(k)];
+				decideUpdate[k] = at.get(k);
 			}
+			chambers = tl.chamberPlan(c.progress.chambers);
+			rescues = new Rescue[decide.length][];
 			int n = size();
 			projected = new float[TRENDS.length][decide.length][n];
 			LeaveRule[] rules = new LeaveRule[TRENDS.length];
@@ -649,52 +745,133 @@ public final class Planner
 				int r = run(j);
 				double w = paths.weight(r);
 				mass += w;
-				add(e, r, w, leave);
+				add(e, r, w, leave, null);
 			}
 			return finish(e, mass);
 		}
 
-		/** Outcomes under a leave rule (trend index {@code x}). */
+		/** Outcomes under a leave rule (trend index {@code x}), with or without a rescue first. */
 		Eval rule(double margin, int x)
+		{
+			return rule(margin, x, Double.NEGATIVE_INFINITY);
+		}
+
+		Eval rule(double margin, int x, double rescueMargin)
 		{
 			Eval e = new Eval();
 			double mass = 0;
+			int floor = c.s.safetyFloor;
 			for (int j = 0; j < size(); j++)
 			{
 				int r = run(j);
 				double w = paths.weight(r);
 				mass += w;
 				int leave = tl.leave;
-				for (int k = 0; k < decide.length; k++)
+				Rescue saved = null;
+				int k = 0;
+				for (; k < decide.length; k++)
 				{
 					if (projected[x][k][j] < margin)
 					{
 						leave = decide[k];
 						break;
 					}
+					if (projected[x][k][j] < rescueMargin && decide[k] + RESCUE_TICKS < tl.leave)
+					{
+						saved = rescue(k, j);
+						break;
+					}
+				}
+				if (saved != null)
+				{
+					// The same rule on the rescued run, at every update from then on: the trip passes
+					// the stairs, so the player can give up on it and leave.
+					e.rescued += w;
+					int prev = c.stability;
+					int change = c.change;
+					int next = k + 1;
+					for (int i = 0; i < c.updates.length && next < decide.length; i++)
+					{
+						int seen = saved.stability[i];
+						int latest = seen - prev;
+						boolean firstAfterReroll = c.updates[i] - MineRules.UPDATE_PERIOD == MineRules.REROLL_TICK;
+						int moved = firstAfterReroll ? 0 : latest - change;
+						prev = seen;
+						change = latest;
+						if (decideUpdate[next] != i)
+						{
+							continue;
+						}
+						int d = decide[next++];
+						if (projection(x, d, seen, latest, moved) - floor < margin)
+						{
+							leave = d;
+							break;
+						}
+					}
 				}
 				if (leave < tl.leave)
 				{
 					e.early += w;
+					e.earlyBy += w * (tl.leave - leave);
+					int stayedOut = Math.min(tl.leave + tl.exitAt(tl.leave), c.horizon);
+					e.earlyNeeded += (saved != null ? saved.below : paths.below[r]) <= stayedOut ? w : 0;
 				}
-				add(e, r, w, leave);
+				add(e, r, w, leave, saved);
 			}
 			return finish(e, mass);
 		}
 
-		private void add(Eval e, int r, double w, int leave)
+		private double projection(int x, int d, int seen, int latest, int moved)
+		{
+			int out = Math.min(d + MineRules.UPDATE_PERIOD + tl.exitAt(d), c.horizon);
+			int ahead = Math.max(0, (Math.min(out, MineRules.LAST_UPDATE_TICK) - d) / MineRules.UPDATE_PERIOD);
+			return new LeaveRule(0, TRENDS[x]).project(seen, latest, moved, ahead);
+		}
+
+		/** Run j rescued at decision k, computed once. */
+		private Rescue rescue(int k, int j)
+		{
+			if (rescues[k] == null)
+			{
+				rescues[k] = new Rescue[size()];
+			}
+			Rescue res = rescues[k][j];
+			if (res == null)
+			{
+				byte[] st = new byte[c.updates.length];
+				int[] o = Risk.rescue(c.runs, run(j), chambers, decide[k] + RESCUE_FIX_AT, c.horizon, c.s.safetyFloor, c.updates, st);
+				int fix = decide[k] + RESCUE_FIX_AT;
+				int flipsLeft = Math.max(0, Rewards.MAX_FLIPS - c.progress.flipsUsed - tl.togglesBy(Math.min(fix, tl.leave)));
+				int flips = Math.min(Integer.bitCount(o[2]), flipsLeft);
+				res = new Rescue(decide[k], o[0], o[1], flips, st);
+				rescues[k][j] = res;
+			}
+			return res;
+		}
+
+		/** The tick whose mining has been done by {@code t}, after a rescue's lost ticks. */
+		private static int mined(int t, Rescue saved)
+		{
+			return saved == null || t <= saved.at ? t : Math.max(saved.at, t - RESCUE_TICKS);
+		}
+
+		private void add(Eval e, int r, double w, int leave, Rescue saved)
 		{
 			if (carryAt >= 0 && leave == tl.leave)
 			{
-				carry(e, r, w);
+				carry(e, r, w, saved);
 				return;
 			}
 			int out = Math.min(leave + tl.exitAt(leave), c.horizon);
-			int collapsedAt = paths.collapse[r];
-			boolean dead = paths.below[r] <= out;
+			int collapsedAt = saved != null ? saved.collapse : paths.collapse[r];
+			int belowAt = saved != null ? saved.below : paths.below[r];
+			boolean dead = belowAt <= out;
 			boolean gone = collapsedAt <= out;
-			double xp = cumXp[Math.max(c.now, Math.min(leave, collapsedAt))];
-			double points = c.progress.points + cumPoints[leave] + tl.exitBonus;
+			double xp = cumXp[Math.max(c.now, mined(Math.min(leave, collapsedAt), saved))];
+			boolean fixed = saved != null && leave >= saved.at + RESCUE_FIX_AT;
+			double points = c.progress.points + cumPoints[mined(leave, saved)] + tl.exitBonus
+				+ (fixed ? Rewards.FLIP_POINTS * saved.flips : 0);
 			double rate = Rewards.XP_PER_POINT * c.m.xpMultiplier;
 			e.value += w * (xp + (gone ? 0 : rate * points));
 			e.points += w * points;
@@ -704,16 +881,21 @@ public final class Planner
 		}
 
 		/** A run still in at 5:00: the first half as planned, then the second half's value from the table. */
-		private void carry(Eval e, int r, double w)
+		private void carry(Eval e, int r, double w, Rescue saved)
 		{
 			int t = MineRules.REROLL_TICK;
-			int collapsedAt = paths.collapse[r];
-			boolean dead = paths.below[r] <= t;
+			int collapsedAt = saved != null ? saved.collapse : paths.collapse[r];
+			int belowAt = saved != null ? saved.below : paths.below[r];
+			boolean dead = belowAt <= t;
 			boolean gone = collapsedAt <= t;
-			double xp = cumXp[Math.max(c.now, Math.min(t, collapsedAt))];
-			double held = c.progress.points + cumPoints[t];
+			int done = mined(t, saved);
+			double xp = cumXp[Math.max(c.now, mined(Math.min(t, collapsedAt), saved))];
+			double held = c.progress.points + cumPoints[done] + (saved != null ? Rewards.FLIP_POINTS * saved.flips : 0);
 			double rate = Rewards.XP_PER_POINT * c.m.xpMultiplier;
-			double[] after = gone ? new double[2] : c.second.at(paths.observedStability[carryAt][r], hitsAtReroll, flipsAtReroll);
+			int seen = saved != null ? saved.stability[carryAt] : paths.observedStability[carryAt][r];
+			double hits = saved != null ? SecondHalf.hitsDone(tl.stageAt(done), tl.hitsLeft[done]) : hitsAtReroll;
+			int flips = flipsAtReroll + (saved != null ? saved.flips : 0);
+			double[] after = gone ? new double[2] : c.second.at(seen, hits, flips);
 			e.value += w * (xp + (gone ? 0 : rate * held + after[0]));
 			e.points += w * (held + after[1]);
 			e.risk += dead ? w : 0;
@@ -729,13 +911,20 @@ public final class Planner
 				e.points /= mass;
 				e.risk /= mass;
 				e.collapse /= mass;
+				e.rescued /= mass;
+				if (e.early > 0)
+				{
+					e.earlyBy /= e.early;
+					e.earlyNeeded /= e.early;
+				}
 				e.early /= mass;
 			}
 			return e;
 		}
 
 		/** The boldest rule within the risk limit, and its outcomes; the least risky one if none is. */
-		Object[] best()
+		/** As below, searching rescues too if {@code rescue}. */
+		Object[] best(boolean rescue)
 		{
 			double max = c.s.maxRisk;
 			Eval never = rule(Double.NEGATIVE_INFINITY, 0);
@@ -747,13 +936,16 @@ public final class Planner
 			LeaveRule bestRule = null;
 			Eval safest = null;
 			LeaveRule safestRule = null;
-			for (int x = 0; x < TRENDS.length; x++)
+			for (int y = 0; y < TRENDS.length * (1 + (rescue ? RESCUE_ABOVE.length : 0)); y++)
 			{
-				Eval high = rule(MARGIN_HIGH, x);
+				int x = y % TRENDS.length;
+				int z = y / TRENDS.length - 1;
+				double above = z < 0 ? Double.NEGATIVE_INFINITY : RESCUE_ABOVE[z];
+				Eval high = rule(MARGIN_HIGH, x, MARGIN_HIGH + above);
 				if (safest == null || high.risk < safest.risk)
 				{
 					safest = high;
-					safestRule = new LeaveRule(MARGIN_HIGH, TRENDS[x]);
+					safestRule = new LeaveRule(MARGIN_HIGH, TRENDS[x], MARGIN_HIGH + above);
 				}
 				if (high.risk > max)
 				{
@@ -762,7 +954,7 @@ public final class Planner
 				double lo = MARGIN_LOW;
 				double hi = MARGIN_HIGH;
 				Eval atHi = high;
-				Eval atLo = rule(lo, x);
+				Eval atLo = rule(lo, x, lo + above);
 				if (atLo.risk <= max)
 				{
 					hi = lo;
@@ -773,7 +965,7 @@ public final class Planner
 					for (int i = 0; i < MARGIN_STEPS; i++)
 					{
 						double mid = (lo + hi) / 2;
-						Eval e = rule(mid, x);
+						Eval e = rule(mid, x, mid + above);
 						if (e.risk <= max)
 						{
 							hi = mid;
@@ -788,7 +980,7 @@ public final class Planner
 				if (best == null || atHi.value > best.value)
 				{
 					best = atHi;
-					bestRule = new LeaveRule(hi, TRENDS[x]);
+					bestRule = new LeaveRule(hi, TRENDS[x], hi + above);
 				}
 			}
 			return best != null ? new Object[]{bestRule, best} : new Object[]{safestRule, safest};
@@ -811,12 +1003,18 @@ public final class Planner
 	/** A plan at its natural timeline with its boldest safe leave rule; null if it cannot be made. */
 	static Option scorePlan(Plan p, Ctx c)
 	{
+		return scorePlan(p, c, false);
+	}
+
+	/** As above; {@code rescue}: its leave rule may check and fix before leaving. */
+	static Option scorePlan(Plan p, Ctx c, boolean rescue)
+	{
 		Timeline tl = Timeline.natural(c.progress, c.m, p, c.now, c.checked);
 		if (!tl.valid || tl.lastStop > c.horizon)
 		{
 			return null;
 		}
-		return closed(p, tl, c.atUpdates(tl), null, c, c.now);
+		return closed(p, tl, c.atUpdates(tl), null, c, c.now, rescue);
 	}
 
 	/**
@@ -825,7 +1023,12 @@ public final class Planner
 	 */
 	static Option closed(Plan p, Timeline tl, Risk.Paths paths, int[] members, Ctx c, int earliest)
 	{
-		Object[] b = new Scorer(tl, paths, members, c, earliest).best();
+		return closed(p, tl, paths, members, c, earliest, false);
+	}
+
+	static Option closed(Plan p, Timeline tl, Risk.Paths paths, int[] members, Ctx c, int earliest, boolean rescue)
+	{
+		Object[] b = new Scorer(tl, paths, members, c, earliest).best(rescue);
 		Eval e = (Eval) b[1];
 		return new Option(p, e, e.risk <= c.s.maxRisk, (LeaveRule) b[0]);
 	}
@@ -834,7 +1037,8 @@ public final class Planner
 	static Option underRule(Plan p, Timeline tl, Risk.Paths paths, int[] members, Ctx c, int earliest, LeaveRule rule)
 	{
 		Scorer sc = new Scorer(tl, paths, members, c, earliest);
-		Eval e = rule == LeaveRule.NEVER ? sc.rule(Double.NEGATIVE_INFINITY, 0) : sc.rule(rule.margin, Scorer.trendIndex(rule));
+		Eval e = rule == LeaveRule.NEVER ? sc.rule(Double.NEGATIVE_INFINITY, 0)
+			: sc.rule(rule.margin, Scorer.trendIndex(rule), rule.rescueMargin);
 		return new Option(p, e, e.risk <= c.s.maxRisk, rule);
 	}
 

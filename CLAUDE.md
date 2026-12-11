@@ -283,6 +283,27 @@ recorded at 89 Mining with a dragon pickaxe.
   - `Risk.draw` makes the runs once per belief and every plan is scored on them; 4,000 runs per
     plan, a few hundred plans, under a second on this machine.
   - Plans may not put a stop past the end of the current half: those are next half's decisions.
+  - **Fix before leaving** (`LeaveRule.rescueMargin`). A plan's trips are fixed, so without this
+    a run whose fixes turn out wrong could only leave; a player would go and fix instead (the
+    user: leaving early should be rare). A rescue is a second, higher margin on the same
+    projection: the first time it fires, the run checks every vent and sets every chamber towards
+    50 (`Risk.rescue` re-runs it from there), losing `RESCUE_TICKS` (110) of mining with the fix in
+    at +80, then carries on under the leave margin, which may still end it during the trip. It has
+    to fire well before leaving would: a fix turns stability round slowly (vents move 1-2 per
+    move), so a rescue set off at the leave margin only delays leaving by an update. Rescues are
+    searched (15, 30 or 50 above the leave margin) only for the 30 best plans that leave early.
+    - **Why leaving early matters:** points per hit rise from 3.5 at stage 1 to 17.4 at stage 5
+      (fragments), so a tick of mining is worth about 8 XP at stage 1 and 37 at stage 5, bonus
+      included; stage 5 is about 6,500 XP, near half a game. Leaving 150 ticks early in the
+      second half costs 3,000-5,000 XP; a stage 3 fixing detour of 40-80 ticks, 600-1,300.
+    - Before rescues, early leaves happened only at 5:00 (nothing in the new half checked), 140-170
+      ticks early, and 54-77% of those runs would really have gone below the floor.
+    - **The answer hangs on the rescue's cost, which is a guess.** At 5:00 in game 2: 110 ticks
+      (fix at +80) gives 11,247 XP, leaving early in 14% and rescuing in 9%; 60 ticks (fix at +40)
+      gives 12,322, leaving early in 3% and rescuing in 42%. Game 4: 12,335 (unchanged) against
+      13,188. Measure how long a reactive "check and fix" takes from each stage.
+    - Held out, game 2's rescue plan has 0.16% risk against the 0.1% limit (search optimism).
+    - Check plans' branches do not search rescues.
   - **Checks are planned for what they reveal** (`Planner.checkThenDecide`). A check plan is a trip
     checking at least one unchecked vent, then one decision: runs (16,000 for these) are grouped
     by the readings in bins of 5, and each group gets its best way on (stay, one more trip, a way
@@ -326,7 +347,8 @@ recorded at 89 Mining with a dragon pickaxe.
        built from stage 5's.
     3. Most trip times are one other player's estimates. Trips should become sums of measured
        legs between landmarks (a fixed table, not one that learns as the user plays).
-    4. Nothing is shown in game yet: the plugin only records.
+    4. A rescue's cost is one guessed number for every stage, and a rescue fixes perfectly.
+    5. Nothing is shown in game yet: the plugin only records.
 - A planner that evaluates a small set of candidate plans against the posterior, by expected XP.
 - A trace recorder (off by default) that writes each game to a file, to confirm the model. Hub
   plugins must do file I/O through `net.runelite.client.util.Filepath`, never `java.io`.
