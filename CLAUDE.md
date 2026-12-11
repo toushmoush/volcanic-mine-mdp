@@ -72,6 +72,12 @@ recorded at 89 Mining with a dragon pickaxe.
   are also move ticks. Starts at 50; capped at 100, and the cap is real (the internal value does
   not exceed it). **Confirmed** with no ±1 term: all 15 uncapped updates of trace 1 (one vent
   inferred) and all 18 updates of trace 2 where every vent was known.
+- **The first update (elapsed 25) is 1 higher than the formula** in both games (+13 vs +12, +18
+  vs +17); every later update fits exactly. Found when the filter, run from the very start, was
+  contradicted early in both games; the exact replays had started later and missed it. Equally
+  consistent: stability starts at 51 internally while showing 50. Elapsed 25 is an event tick, so a
+  game where an event cancels the first update will tell the two apart (the +1 would then either
+  vanish or carry over to elapsed 50). Modelled as `MineRules.FIRST_UPDATE_BONUS`.
 - The 5:00 update uses the pre-re-roll vent values. At 0:30 stability is set to 5.
 - History: UVM assumes ε ∈ {0,+1} for solo and masterByro alternates 0/1; UVM's 2023–24 solo logs
   fit exactly on 11 of 17 updates. masterByro's ceil(d/3) per vent is ruled out.
@@ -126,7 +132,23 @@ recorded at 89 Mining with a dragon pickaxe.
   - `TraceReplayTest` replays every trace in `traces/` (on the test classpath via `build.gradle`)
     and must reproduce every logged vent value and stability update. Add new traces to it.
   - Assumed, not observed: collapse at stability ≤ 0.
-  - Next: the filter (belief over vents, event and re-roll uncertainty), then risk, then planner.
+  - Done: `VentFilter`, an exact discrete filter over (A, B, C) in 0–100. Each tick
+    `advance(chambers, earthquake, ventA, ventB, ventC, stability)` steps every combination with
+    the simulator's rules (branching on a silent event where one could matter), then keeps those
+    consistent with what the client shows. Stability is shown every tick, so it is a single value,
+    not part of the hidden state. Dense 101³ grid (2 × 8 MB), scanned within the bounding box of
+    live combinations; a whole game replays in about a quarter of a second.
+  - If observations ever rule out everything, the filter resets to everything consistent with the
+    current view and counts it in `resets()`. Zero resets is the replay test's pass condition.
+  - `Settings.DEFAULT` guesses: start and re-roll ranges uniform 0–100 (not established), silent
+    event probability 0.1 per event tick that could matter (game 2 suggests nearer 0.06, game 1
+    could not separate silent from visible events). Refine from more traces.
+  - `FilterReplayTest` runs each game from the start with vents unknown until checked, prints how
+    sharp the belief was before each check, and requires zero resets. With the first-update bonus,
+    both games pass. Game 2 had C pinned exactly before its first check and B within 87–91.
+  - Not done: starting mid-game (needs T0 from the timer varbit), wiring into the plugin, risk.
+  - Next: risk (P(collapse), P(below threshold)) by simulating the filter's combinations forward,
+    then the planner.
 - A planner that evaluates a small set of candidate plans against the posterior, by expected XP/hr.
 - A trace recorder (off by default) that writes each game to a file, to confirm the model. Hub
   plugins must do file I/O through `net.runelite.client.util.Filepath`, never `java.io`.
