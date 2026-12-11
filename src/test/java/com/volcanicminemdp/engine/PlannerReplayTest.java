@@ -99,7 +99,6 @@ public class PlannerReplayTest
 		PlayerModel m = PlayerModel.TRACE_2;
 		Planner.Settings s = Planner.Settings.DEFAULT;
 		boolean[] checked = {f.checked(0), f.checked(1), f.checked(2)};
-		int horizon = Risk.horizonFor(now);
 		List<TripOption> exits = new ArrayList<>();
 		TripOption trip = null;
 		for (TripOption o : m.trips)
@@ -113,15 +112,59 @@ public class PlannerReplayTest
 				exits.add(o);
 			}
 		}
-		Plan base = Plan.stay(m.fastestExit());
-		Planner.Option o = Planner.checkThenDecide(base, trip, now + 1, exits,
-			new Planner.Ctx(Risk.draw(f, s.checkRisk), now, horizon, p, m, checked, s));
+		Planner.Option o = Planner.checkThenDecide(Plan.stay(m.fastestExit()), trip, now + 1, exits,
+			new Planner.Ctx(Risk.draw(f, s.checkRisk), now, Risk.horizonFor(now), p, m, checked, s));
+		double[] held = heldOut(o, f, p, m, now);
+		System.out.printf("check B and C at 5:00: %.0f XP as planned, %.0f XP on fresh runs (risk %.4f), %.4f of runs unmatched%n",
+			o.value, held[0], held[1], 1 - held[2]);
+		assertTrue(held[2] > 0.999);
+		assertEquals(o.value, held[0], 0.02 * o.value);
+		assertEquals(2, new HashSet<>(Arrays.asList(o.observeWhat[0], o.observeWhat[1])).size());
+	}
 
+	/**
+	 * Keeping mining to see the next updates, rather than checking or leaving early: the same
+	 * optimism test, for the best wait plan at the re-roll in games 2 and 4.
+	 */
+	@Test
+	public void aWaitPlansValueHoldsUpOnFreshRuns() throws Exception
+	{
+		for (String trace : new String[]{"/20261211T023317Z.tsv", "/20261211T054511Z.tsv"})
+		{
+			RecordedGame g = RecordedGame.load(trace);
+			int now = 500;
+			VentFilter f = at(g, now);
+			Progress p = progress(g, now);
+			Planner.Recommendation r = Planner.plan(f, p, PlayerModel.TRACE_2, Planner.Settings.DEFAULT);
+			Planner.Option wait = null;
+			for (Planner.Option o : r.ranked)
+			{
+				if (o.safe && o.waits() && (wait == null || o.value > wait.value))
+				{
+					wait = o;
+				}
+			}
+			assertTrue("a safe wait plan in " + trace, wait != null);
+			double[] held = heldOut(wait, f, p, PlayerModel.TRACE_2, now);
+			System.out.printf("%s best wait: %s%n    %.0f XP as planned, %.0f XP on fresh runs (risk %.4f), %.4f of runs unmatched%n",
+				trace, wait, wait.value, held[0], held[1], 1 - held[2]);
+			assertTrue(held[2] > 0.99);
+			assertEquals(wait.value, held[0], 0.03 * wait.value);
+		}
+	}
+
+	/**
+	 * Scores a check or wait plan's per-branch choices on 20,000 fresh runs: {value, risk, share of
+	 * runs whose observation falls in a branch the plan has}.
+	 */
+	private static double[] heldOut(Planner.Option o, VentFilter f, Progress p, PlayerModel m, int now)
+	{
+		Planner.Settings s = Planner.Settings.DEFAULT;
+		boolean[] checked = {f.checked(0), f.checked(1), f.checked(2)};
 		Planner.Ctx fresh = new Planner.Ctx(Risk.draw(f, new Risk.Settings(s.checkRisk.eventProbability, 20_000, 2)),
-			now, horizon, p, m, checked, s);
+			now, Risk.horizonFor(now), p, m, checked, s);
 		Timeline tl0 = Timeline.natural(p, m, o.plan, now, checked);
-		int[] ticks = {tl0.checks.get(0)[0], tl0.checks.get(1)[0]};
-		Risk.Paths p0 = fresh.paths(tl0, ticks);
+		Risk.Paths p0 = fresh.paths(tl0, o.observeTicks);
 		Map<String, Planner.Branch> byReading = new HashMap<>();
 		for (Planner.Branch b : o.branches)
 		{
@@ -133,8 +176,11 @@ public class PlannerReplayTest
 		for (int r = 0; r < p0.size(); r++)
 		{
 			total += p0.weight(r);
-			int[] low = {Simulator.ventB(p0.observed[0][r]) / Planner.CHECK_BIN * Planner.CHECK_BIN,
-				Simulator.ventC(p0.observed[1][r]) / Planner.CHECK_BIN * Planner.CHECK_BIN};
+			int[] low = new int[o.observeTicks.length];
+			for (int i = 0; i < low.length; i++)
+			{
+				low[i] = Planner.seenBy(p0, r, i, o.observeWhat[i]);
+			}
 			Planner.Branch b = byReading.get(Arrays.toString(low));
 			if (b != null)
 			{
@@ -154,10 +200,6 @@ public class PlannerReplayTest
 			value += d.mass / matched * scored.value;
 			risk += d.mass / matched * scored.risk;
 		}
-		System.out.printf("check B and C at 5:00: %.0f XP as planned, %.0f XP on fresh runs (risk %.4f), %.4f of runs unmatched%n",
-			o.value, value, risk, 1 - matched / total);
-		assertTrue(matched / total > 0.999);
-		assertEquals(o.value, value, 0.02 * o.value);
-		assertEquals(2, new HashSet<>(Arrays.asList(tl0.checks.get(0)[1], tl0.checks.get(1)[1])).size());
+		return new double[]{value, risk, matched / total};
 	}
 }

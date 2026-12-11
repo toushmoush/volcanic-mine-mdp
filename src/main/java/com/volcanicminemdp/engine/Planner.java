@@ -1,6 +1,7 @@
 package com.volcanicminemdp.engine;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -35,11 +36,15 @@ import java.util.TreeSet;
  * by how likely each is. Since a mid-stage trip costs the same end-of-game mining whenever it is
  * made, a check from the current stage is planned to start at once.
  *
+ * <p>Waiting is planned the same way: keep mining to a coming stability update, then choose by what
+ * it shows (the stability then and at the update before, in bins of {@link #STABILITY_BIN}). Without
+ * this, a plan that checks nothing is valued as if the player ignored every update to come, which
+ * holds it to leaving early in case the vents are bad, and makes checking look better than it is.
+ *
  * <p>Known simplifications:
  * <ul>
- * <li>Only checks are planned around. The stability updates seen along the way also narrow the
- * vents, and the planner does use them when it runs again, but plans do not count on them, which
- * makes plans without checks look worse than they are.</li>
+ * <li>Each plan decides once, after its check or its update; what it does then is scored as if
+ * nothing more were learnt. A check plan ignores the updates seen along the way.</li>
  * <li>Each group's continuation is chosen and scored on the same runs, a few hundred per group, so
  * a check plan's value is somewhat optimistic (about 3% for checking two vents at 5:00 in game 2),
  * and a group's choice can be riskier than it looks (held out, 0.9% against a 0.1% limit with 40
@@ -59,6 +64,10 @@ public final class Planner
 {
 	/** Width of the bins check results are grouped by. */
 	static final int CHECK_BIN = 5;
+	/** Width of the bins stability seen at an update is grouped by. */
+	static final int STABILITY_BIN = 4;
+	/** In an observation list: the stability, rather than vent 0-2. */
+	static final int STABILITY = 3;
 	public static final class Settings
 	{
 		public static final Settings DEFAULT = new Settings(150, 10, 0.001, 10,
@@ -121,12 +130,17 @@ public final class Planner
 		 * {@link #plan} is only the check's trip, and {@link #leave} the earliest leave-by of any branch.
 		 */
 		public final List<Branch> branches;
-		/** For a check plan, the tick its last check is seen; -1 otherwise. */
+		/** For a check or wait plan, the tick its last observation is seen; -1 otherwise. */
 		public final int decideAt;
+		/** For a check or wait plan, what is observed (vent 0-2 or {@link #STABILITY}) and when. */
+		final int[] observeWhat;
+		final int[] observeTicks;
 
 		private Option(Plan plan, double value, double risk, double collapse, int leave, boolean forced, double points,
-			boolean safe, List<Branch> branches, int decideAt)
+			boolean safe, List<Branch> branches, int decideAt, int[] observeWhat, int[] observeTicks)
 		{
+			this.observeWhat = observeWhat;
+			this.observeTicks = observeTicks;
 			this.plan = plan;
 			this.value = value;
 			this.risk = risk;
@@ -141,7 +155,13 @@ public final class Planner
 
 		private Option(Plan plan, double value, double risk, double collapse, int leave, boolean forced, double points, boolean safe)
 		{
-			this(plan, value, risk, collapse, leave, forced, points, safe, Collections.emptyList(), -1);
+			this(plan, value, risk, collapse, leave, forced, points, safe, Collections.emptyList(), -1, new int[0], new int[0]);
+		}
+
+		/** A plan that only keeps mining to an update, then decides. */
+		public boolean waits()
+		{
+			return !branches.isEmpty() && observeWhat[observeWhat.length - 1] == STABILITY;
 		}
 
 		/**
@@ -169,13 +189,12 @@ public final class Planner
 				.sorted((x, y) -> Double.compare(y.getValue()[0], x.getValue()[0]))
 				.forEach(e ->
 				{
-					Branch any = branches.get(0);
 					int[][] sp = span.get(e.getKey());
 					StringBuilder where = new StringBuilder();
 					for (int i = 0; i < sp.length; i++)
 					{
-						where.append(i == 0 ? "" : ", ").append("ABC".charAt(any.vents[i])).append(' ')
-							.append(sp[i][0]).append('-').append(Math.min(sp[i][1] + CHECK_BIN - 1, 100));
+						where.append(i == 0 ? "" : ", ").append(label(observeWhat[i], observeTicks[i])).append(' ')
+							.append(sp[i][0]).append('-').append(Math.min(sp[i][1] + bin(observeWhat[i]) - 1, 100));
 					}
 					out.add(String.format("%.0f%% (%s) %s", 100 * e.getValue()[0], where, e.getKey()));
 				});
@@ -185,42 +204,46 @@ public final class Planner
 		@Override
 		public String toString()
 		{
+			String head = waits() ? "keep mining to the " + decideAt + " update" : plan.toString();
 			String then = branches.isEmpty() ? ""
-				: "; seen by " + decideAt + ", then: " + String.join(" | ", decisions());
-			return String.format("%s%s: %.0f XP, %.0f points, P(below floor) %.4f%s%s", plan, then, value, points, risk,
+				: (waits() ? "" : "; seen by " + decideAt) + ", then: " + String.join(" | ", decisions());
+			return String.format("%s%s: %.0f XP, %.0f points, P(below floor) %.4f%s%s", head, then, value, points, risk,
 				forced ? (branches.isEmpty() ? ", LEAVE BY " : ", sometimes LEAVE BY ") + leave : "", safe ? "" : " UNSAFE");
 		}
 	}
 
-	/** One group of check results and the best way on from it. */
+	/** One group of what is observed (check readings, or stability at updates) and the best way on from it. */
 	public static final class Branch
 	{
-		/** The vents checked, in the order seen. */
-		final int[] vents;
-		/** The lowest reading of each checked vent's bin. */
+		/** What is observed, in order: vent 0-2 or {@link #STABILITY}. */
+		final int[] what;
+		final int[] ticks;
+		/** The lowest value of each observation's bin. */
 		final int[] low;
 		public final double probability;
 		/** The full plan from now, check included, and its score given this branch. */
 		public final Option choice;
+		/** The check's trip, left out of {@link #continuation()}; null for a wait. */
 		private final Plan.Choice check;
 
-		private Branch(int[] vents, int[] low, double probability, Option choice, Plan.Choice check)
+		private Branch(int[] what, int[] ticks, int[] low, double probability, Option choice, Plan.Choice check)
 		{
-			this.vents = vents;
+			this.what = what;
+			this.ticks = ticks;
 			this.low = low;
 			this.probability = probability;
 			this.choice = choice;
 			this.check = check;
 		}
 
-		/** What the check shows: "B 25-29, C 40-44". */
+		/** What is seen: "B 25-29, C 40-44", or "stability at 550 60-63". */
 		public String seen()
 		{
 			StringBuilder s = new StringBuilder();
-			for (int i = 0; i < vents.length; i++)
+			for (int i = 0; i < what.length; i++)
 			{
-				s.append(i == 0 ? "" : ", ").append("ABC".charAt(vents[i])).append(' ').append(low[i])
-					.append('-').append(Math.min(low[i] + CHECK_BIN - 1, 100));
+				s.append(i == 0 ? "" : ", ").append(label(what[i], ticks[i])).append(' ').append(low[i])
+					.append('-').append(Math.min(low[i] + bin(what[i]) - 1, 100));
 			}
 			return s.toString();
 		}
@@ -231,7 +254,7 @@ public final class Planner
 			StringBuilder s = new StringBuilder();
 			for (Plan.Choice c : choice.plan.choices())
 			{
-				if (c.option != check.option || c.start != check.start)
+				if (check == null || c.option != check.option || c.start != check.start)
 				{
 					s.append(s.length() == 0 ? "" : "; ").append(c);
 				}
@@ -378,6 +401,17 @@ public final class Planner
 			if (adaptive != null)
 			{
 				options.add(adaptive);
+			}
+		}
+		for (int u = now + 1; u <= Math.min(now + s.lookahead, c.horizon); u++)
+		{
+			if (MineRules.isUpdateTick(u))
+			{
+				Option wait = waitThenDecide(base, u, exits, cc);
+				if (wait != null)
+				{
+					options.add(wait);
+				}
 			}
 		}
 		Option leaveNow = scoreOpen(base, c, now);
@@ -626,60 +660,104 @@ public final class Planner
 		}
 		looks.sort(Comparator.comparingInt(l -> l[0]));
 		int[] ticks = new int[looks.size()];
+		int[] what = new int[looks.size()];
 		for (int i = 0; i < ticks.length; i++)
 		{
 			ticks[i] = looks.get(i)[0];
+			what[i] = looks.get(i)[1];
 		}
-		int decide = ticks[ticks.length - 1];
+		int afterTrip = trip.anchor == TripOption.Anchor.AT ? start + Timeline.ceil(trip.total) : -1;
+		return decideAfter(first, tl0, what, ticks, afterTrip, first.choices().get(0), exits, c);
+	}
 
-		// Group the runs by what the checks show.
+	/**
+	 * Keep mining to the update at {@code update}, then the best way on for each thing it could show:
+	 * the stability then, and at the update before if that is still to come. Null if the player
+	 * could not stay that long.
+	 */
+	static Option waitThenDecide(Plan base, int update, List<TripOption> exits, Ctx c)
+	{
+		Timeline tl0 = Timeline.natural(c.progress, c.m, base, c.now, c.checked);
+		if (!tl0.valid || tl0.leave < update)
+		{
+			return null;
+		}
+		int before = update - MineRules.UPDATE_PERIOD;
+		boolean two = before > c.now;
+		int[] what = two ? new int[]{STABILITY, STABILITY} : new int[]{STABILITY};
+		int[] ticks = two ? new int[]{before, update} : new int[]{update};
+		return decideAfter(base, tl0, what, ticks, -1, null, exits, c);
+	}
+
+	/** The bin observation {@code i} of run {@code r} falls in: its lowest value. */
+	static int seenBy(Risk.Paths p, int r, int i, int what)
+	{
+		if (what == STABILITY)
+		{
+			return Math.floorDiv(Math.min(p.observedStability[i][r], MineRules.MAX_STABILITY), STABILITY_BIN) * STABILITY_BIN;
+		}
+		return vent(p.observed[i][r], what) / CHECK_BIN * CHECK_BIN;
+	}
+
+	private static int bin(int what)
+	{
+		return what == STABILITY ? STABILITY_BIN : CHECK_BIN;
+	}
+
+	private static String label(int what, int tick)
+	{
+		return what == STABILITY ? "stability at " + tick : String.valueOf("ABC".charAt(what));
+	}
+
+	/**
+	 * Groups the runs by what is observed at {@code ticks} under {@code first}, and gives each group
+	 * its best way on from the last observation: {@code first} as it is, or with one more trip, each
+	 * with every way out. Held to the risk limit only on leaving straight after the last
+	 * observation, since the planner runs again then. {@code afterTrip}: a tick to also try starting
+	 * a trip at (when a check's own trip is back), or -1.
+	 */
+	private static Option decideAfter(Plan first, Timeline tl0, int[] what, int[] ticks, int afterTrip, Plan.Choice check,
+		List<TripOption> exits, Ctx c)
+	{
+		int decide = ticks[ticks.length - 1];
 		Risk.Paths p0 = c.paths(tl0, ticks);
 		int runs = p0.size();
-		Map<Integer, List<Integer>> groups = new TreeMap<>();
+		Map<String, List<Integer>> groups = new TreeMap<>();
+		Map<String, int[]> lowOf = new HashMap<>();
 		for (int r = 0; r < runs; r++)
 		{
-			int key = 0;
+			int[] low = new int[ticks.length];
 			for (int i = 0; i < ticks.length; i++)
 			{
-				key = key * 101 + vent(p0.observed[i][r], looks.get(i)[1]) / CHECK_BIN;
+				low[i] = seenBy(p0, r, i, what[i]);
 			}
+			String key = Arrays.toString(low);
 			groups.computeIfAbsent(key, k -> new ArrayList<>()).add(r);
-		}
-		int[] vents = new int[ticks.length];
-		for (int i = 0; i < ticks.length; i++)
-		{
-			vents[i] = looks.get(i)[1];
+			lowOf.putIfAbsent(key, low);
 		}
 		List<int[]> members = new ArrayList<>();
 		List<int[]> lows = new ArrayList<>();
-		for (Map.Entry<Integer, List<Integer>> g : groups.entrySet())
+		for (Map.Entry<String, List<Integer>> g : groups.entrySet())
 		{
 			members.add(g.getValue().stream().mapToInt(Integer::intValue).toArray());
-			int key = g.getKey();
-			int[] low = new int[ticks.length];
-			for (int i = ticks.length - 1; i >= 0; i--)
-			{
-				low[i] = key % 101 * CHECK_BIN;
-				key /= 101;
-			}
-			lows.add(low);
+			lows.add(lowOf.get(g.getKey()));
 		}
 
-		// The ways on: none, or one more trip decided after the check, each with every way out.
+		// The ways on: none, or one more trip decided after the observation, each with every way out.
 		List<Plan> next = new ArrayList<>();
 		next.add(first);
 		for (TripOption o : c.m.trips)
 		{
-			if (o.anchor == TripOption.Anchor.AT && o.stage == c.progress.stage)
+			if (o.anchor == TripOption.Anchor.AT && o.stage >= c.progress.stage)
 			{
 				TreeSet<Integer> starts = new TreeSet<>();
 				for (int t = decide + 1; t <= Math.max(c.now + c.s.lookahead, decide + 1); t += 2 * c.s.step)
 				{
 					starts.add(t);
 				}
-				if (trip.anchor == TripOption.Anchor.AT)
+				if (afterTrip >= 0)
 				{
-					starts.add(Math.max(decide + 1, start + Timeline.ceil(trip.total)));
+					starts.add(Math.max(decide + 1, afterTrip));
 				}
 				for (int t : starts)
 				{
@@ -739,7 +817,6 @@ public final class Planner
 				total += p0.weight(r);
 			}
 		}
-		Plan.Choice check = first.choices().get(0);
 		List<Branch> branches = new ArrayList<>();
 		double value = 0;
 		double collapse = 0;
@@ -759,17 +836,21 @@ public final class Planner
 			}
 			double pb = w / total;
 			Option o = best[b];
-			branches.add(new Branch(vents, lows.get(b), pb, o, check));
+			branches.add(new Branch(what, ticks, lows.get(b), pb, o, check));
 			value += pb * o.value;
 			collapse += pb * o.collapse;
 			points += pb * o.points;
 			leave = Math.min(leave, o.leave);
 			forced |= o.forced;
 		}
-		// Held to the limit on leaving straight after the check; what follows is re-planned then.
+		if (check == null && branches.stream().map(b -> b.choice.plan + "@" + b.choice.leave).distinct().count() == 1)
+		{
+			return null; // a wait that changes nothing is just staying
+		}
+		// Held to the limit on leaving straight after the observation; what follows is re-planned then.
 		double prefixRisk = Dist.of(p0, null, c).below(Math.min(decide + tl0.exitAt(decide), c.horizon));
 		return new Option(first, value, prefixRisk, collapse, leave, forced, points, prefixRisk <= c.s.maxRisk,
-			Collections.unmodifiableList(branches), decide);
+			Collections.unmodifiableList(branches), decide, what, ticks);
 	}
 
 	private static void addIfPossible(List<Plan> next, Plan first, TripOption o, int start)

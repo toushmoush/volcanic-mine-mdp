@@ -287,11 +287,24 @@ recorded at 89 Mining with a dragon pickaxe.
       value the check: once it is seen the planner runs again on the narrowed belief. So a check
       plan is held to the limit on leaving straight after the check, which it commits to.
     - The test `aCheckPlansValueHoldsUpOnFreshRuns` keeps this honest.
+  - **Waiting is planned the same way** (`Planner.waitThenDecide`): keep mining to a coming
+    update (each one in the lookahead), then group the runs by the stability seen there and at
+    the update before (bins of 4) and choose per group. Before this, a plan without checks was
+    scored as if the player would ignore every update to come, which forced early leave-bys and
+    made checks look better than they are (the user's objection: "finish stage 3 first, then
+    fix or leave if needed" had no fair baseline).
+    - At 5:00 in game 2 waiting to the 575 update is worth 8,102 XP, level with the stage 3
+      detour to check B and C (8,078): that check's earlier 2× lead over no checks was the bias.
+    - At 5:00 in game 4 (stability 93, rising to the cap) checks still win, 10,441 for the
+      detour and 9,830 checking on the 3→4 float against 6,947 waiting: at 100 an update hides
+      how good the vents are, so it says little.
+    - Held out like check plans (`aWaitPlansValueHoldsUpOnFreshRuns`): 8,092 and 6,945.
   - Known gaps, most important first:
-    1. Plans count on what checks reveal, but not on what stability updates reveal (UVM's main
-       source); the planner uses those when it runs again, but plans without checks look worse
-       than they are. A fix right after a check, on the spot, is not a continuation unless the
-       trip menu has it as one trip; after a check the menu's trips start from the boulder again.
+    1. Each plan decides once. What it does after its check or update is scored as if nothing
+       more were learnt, so "wait, then check" gets no credit for the check's information, and
+       a check plan ignores the updates seen along the way. A fix right after a check, on the
+       spot, is not a continuation unless the trip menu has it as one trip; after a check the
+       menu's trips start from the boulder again.
     2. Chambers carry over the re-roll, but the first half's plans do not see what a blocked
        chamber costs in the second half.
     3. Exit times from stages 2 and 3 are estimates, and exits with checks from stages 1-4 are

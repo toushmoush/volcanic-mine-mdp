@@ -354,14 +354,17 @@ public final class Risk
 		final int[] lowest;
 		/** {@code observed[i][r]}: run r's vents (packed) at the end of the i-th observation tick. */
 		final int[][] observed;
+		/** {@code observedStability[i][r]}: run r's stability at the end of the i-th observation tick. */
+		final int[][] observedStability;
 
-		private Paths(Runs runs, int[] below, int[] collapse, int[] lowest, int[][] observed)
+		private Paths(Runs runs, int[] below, int[] collapse, int[] lowest, int[][] observed, int[][] observedStability)
 		{
 			this.runs = runs;
 			this.below = below;
 			this.collapse = collapse;
 			this.lowest = lowest;
 			this.observed = observed;
+			this.observedStability = observedStability;
 		}
 
 		public int size()
@@ -423,6 +426,7 @@ public final class Risk
 		int[] collapseTick = new int[size];
 		int[] lowestOf = new int[size];
 		int[][] observed = new int[observeTicks.length][size];
+		int[][] observedStability = new int[observeTicks.length][size];
 		for (int r = 0; r < size; r++)
 		{
 			int packed = runs.vents[r];
@@ -439,6 +443,7 @@ public final class Risk
 			{
 				while (o < observeTicks.length && observeTicks[o] < ticks[i])
 				{
+					observedStability[o][r] = s;
 					observed[o++][r] = a << 16 | b << 8 | c;
 				}
 				boolean event = eventIndex[i] >= 0 && (bits >>> eventIndex[i] & 1) != 0;
@@ -466,12 +471,13 @@ public final class Risk
 			}
 			while (o < observeTicks.length)
 			{
+				observedStability[o][r] = s;
 				observed[o++][r] = a << 16 | b << 8 | c;
 			}
 			belowTick[r] = below;
 			collapseTick[r] = collapsed;
 			lowestOf[r] = min;
 		}
-		return new Paths(runs, belowTick, collapseTick, lowestOf, observed);
+		return new Paths(runs, belowTick, collapseTick, lowestOf, observed, observedStability);
 	}
 }
