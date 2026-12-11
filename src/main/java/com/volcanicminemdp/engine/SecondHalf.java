@@ -148,22 +148,41 @@ final class SecondHalf
 		return new double[]{best.value, best.points};
 	}
 
+	/**
+	 * Builds every entry, many at once (each is independent and its runs are seeded, so the table
+	 * is the same however it is split up), and writes them in grid order.
+	 */
 	static void build(PlayerModel m, Planner.Settings s, PrintWriter out, Consumer<String> log)
 	{
+		int n = STABILITY.length * HITS_DONE.length * FLIPS_USED.length;
+		double[][] v = new double[n][];
+		java.util.concurrent.atomic.AtomicInteger done = new java.util.concurrent.atomic.AtomicInteger();
+		java.util.stream.IntStream.range(0, n).parallel().forEach(i ->
+		{
+			int[] g = grid(i);
+			v[i] = compute(m, s, g[0], g[1], g[2]);
+			int d = done.incrementAndGet();
+			if (d % 40 == 0)
+			{
+				log.accept(d + " of " + n);
+			}
+		});
 		out.println("# The second half's value from 5:00 by what carries over; built by ./gradlew buildSecondHalf.");
 		out.println("stability\thits_done\tflips_used\txp\tpoints");
-		for (int stability : STABILITY)
+		for (int i = 0; i < n; i++)
 		{
-			for (int hits : HITS_DONE)
-			{
-				for (int flips : FLIPS_USED)
-				{
-					double[] v = compute(m, s, stability, hits, flips);
-					out.printf("%d\t%d\t%d\t%.3f\t%.3f%n", stability, hits, flips, v[0], v[1]);
-				}
-				log.accept("stability " + stability + ", hits done " + hits);
-			}
+			int[] g = grid(i);
+			out.printf("%d\t%d\t%d\t%.3f\t%.3f%n", g[0], g[1], g[2], v[i][0], v[i][1]);
 		}
+	}
+
+	/** Entry i of the grid in file order: {stability, hits done, flips used}. */
+	private static int[] grid(int i)
+	{
+		int f = i % FLIPS_USED.length;
+		int h = i / FLIPS_USED.length % HITS_DONE.length;
+		int st = i / (FLIPS_USED.length * HITS_DONE.length);
+		return new int[]{STABILITY[st], HITS_DONE[h], FLIPS_USED[f]};
 	}
 
 	static SecondHalf load(String resource)
@@ -197,6 +216,10 @@ final class SecondHalf
 		catch (IOException e)
 		{
 			throw new UncheckedIOException(e);
+		}
+		if (filled == 0)
+		{
+			return null; // not built yet: the first half is planned without it
 		}
 		if (filled != STABILITY.length * HITS_DONE.length * FLIPS_USED.length)
 		{

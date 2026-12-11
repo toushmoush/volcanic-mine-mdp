@@ -277,11 +277,13 @@ recorded at 89 Mining with a dragon pickaxe.
       carried from stage 1 (+68, +75), C blocked +106, back at +121. From stage 4: north B +27,
       north C +43, a rock and B blocked +61, C cleared +91, back at +112. Stage 4's spot is beside
       chamber B; chamber C to stage 4 is about 21.
-    - **Checked vents stay known for the half.** The client got B's value at every move from its
-      check at 542 to the end of stage 3, while the user was at the boulder; C went unlogged from
-      580 to 790 only because it was frozen (in band, with B in band). So the stage 4 walk to the
-      vents re-checked what was already known: a fix-only trip from stage 4 (B beside the spot,
-      C and back) is about 55, not 112, if the game's display keeps showing them.
+    - **Checked vents stay known for the half** (the user confirms the display keeps them). The
+      client got B's value at every move from its check at 542 to the end of stage 3, while the
+      user was at the boulder; C went unlogged from 580 to 790 only because it was frozen (in
+      band, with B in band). The stage 4 walk to the vents was for timing; a fix-only trip from
+      stage 4 (B beside the spot, C and back) is about 57.
+    - "Check B and C, fix only B" is a strategy the user uses: trips from stages 3 and 4 (85, 65)
+      and fixing B alone once known (25 from stage 3, 6 from stage 4) are built from game 6's legs.
     - Timings still wanted: once each, fix chamber C, and leave via north B and C. South C from
       stage 3 is the open question for cheap second-half checks.
   - `Timeline` turns a plan into ticks. A mid-stage trip pushes all later mining back, so it costs
@@ -297,10 +299,12 @@ recorded at 89 Mining with a dragon pickaxe.
   - **Fix before leaving** (`LeaveRule.rescueMargin`). A plan's trips are fixed, so without this
     a run whose fixes turn out wrong could only leave; a player would go and fix instead (the
     user: leaving early should be rare). A rescue is a second, higher margin on the same
-    projection: the first time it fires, the run checks B and C and sets their chambers towards 50
-    (A is left: the user ignores it from stage 3 on), `Risk.rescue` re-running it from there. It
-    loses `RESCUE_TICKS` (115, measured in game 6) of mining with the fix in at +95, then carries on
-    under the leave margin, which may still end it during the trip. It has
+    projection: the first time it fires, the run checks B and C unless they are known this half,
+    and sets the ones that need it towards 50 (A is left: the user ignores it from stage 3 on),
+    `Risk.rescue` re-running it from there. What it costs and when each fix lands depend on the
+    stage, on whether B and C are known and on which need changing (`Planner.RESCUE`, from game
+    6): from stage 4 with both known, fixing B alone is 6 ticks; checking both first and fixing
+    both, 112. It then carries on under the leave margin, which may still end it mid-trip. It has
     to fire well before leaving would: a fix turns stability round slowly (vents move 1-2 per
     move), so a rescue set off at the leave margin only delays leaving by an update. Rescues are
     searched (15, 30 or 50 above the leave margin) only for the 30 best plans that leave early.
@@ -313,9 +317,12 @@ recorded at 89 Mining with a dragon pickaxe.
     - **The answer hangs on the rescue's cost.** At 5:00 in game 2, with every vent fixed: 110 ticks
       (fix at +80) gives 11,247 XP, leaving early in 14% and rescuing in 9%; 60 ticks (fix at +40)
       would give 12,322, leaving early in 3% and rescuing in 42%. Game 4: 12,335 (unchanged) against
-      13,188. As measured (115, fix at +95, B and C only), no rescue is chosen at 5:00 in either
-      game: a reactive check-and-fix is too slow to beat leaving there. A fix-only trip, once B
-      and C are known this half, would be about half as long (below).
+      13,188. With game 6's timings, game 2 at 5:00 gets 11,243 (rescuing in 8%, leaving early in
+      14%) and game 4 is unchanged: nothing is known at 5:00, so a rescue then has to check first
+      (81-121 ticks), and checking early to make later rescues cheap does not pay either (the
+      stage 3 check plan rises from 9,279 to 9,820 with rescues in its branches, still behind,
+      and searching them there takes 10-13 s, so it is off). The early leaves that remain are
+      mostly real: most of those runs would have gone below the floor.
     - Held out, game 2's rescue plan has 0.16% risk against the 0.1% limit (search optimism).
     - Check plans' branches do not search rescues.
   - **Checks are planned for what they reveal** (`Planner.checkThenDecide`). A check plan is a trip
@@ -361,7 +368,8 @@ recorded at 89 Mining with a dragon pickaxe.
        built from stage 5's.
     3. Most trip times are one other player's estimates. Trips should become sums of measured
        legs between landmarks (a fixed table, not one that learns as the user plays).
-    4. A rescue's cost is one guessed number for every stage, and a rescue fixes perfectly.
+    4. Rescue timings for stages 1, 2 and 5 are borrowed from stages 3 and 4, and a rescue fixes
+       perfectly, judged on the vents when it is set off.
     5. Nothing is shown in game yet: the plugin only records.
 - A planner that evaluates a small set of candidate plans against the posterior, by expected XP.
 - A trace recorder (off by default) that writes each game to a file, to confirm the model. Hub

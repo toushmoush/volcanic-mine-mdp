@@ -492,13 +492,15 @@ public final class Risk
 	}
 
 	/**
-	 * Run {@code r} again under {@code plan} until {@code fixAt}, where chambers B and C are set to
-	 * drive their vents towards 50 (blocked below 50, open above; left as planned at 50) and every
-	 * chamber is kept so from then on. Writes
-	 * the run's stability after each of {@code updates} (ascending) into {@code stability}, and
-	 * returns {below-floor tick, collapse tick, chambers changed at the fix (a bit mask)}.
+	 * Run {@code r} again under {@code plan}, rescued from tick {@code from}: there it is decided
+	 * which of chambers B and C need changing to drive their vents towards 50 (blocked below 50,
+	 * open above), and {@code timing[mask]} = {mining lost, B fixed at +, C fixed at +} gives when
+	 * (mask: 1 B changes, 2 C changes). A fixed chamber is kept so from then on. Writes the run's
+	 * stability after each of {@code updates} (ascending) into {@code stability}, and returns
+	 * {below-floor tick, collapse tick, mask, mining lost, last fix tick}.
 	 */
-	static int[] rescue(Runs runs, int r, ChamberPlan plan, int fixAt, int horizon, int floor, int[] updates, byte[] stability)
+	static int[] rescue(Runs runs, int r, ChamberPlan plan, int from, int[][] timing, int horizon, int floor,
+		int[] updates, byte[] stability)
 	{
 		int start = runs.start;
 		int packed = runs.vents[r];
@@ -509,8 +511,11 @@ public final class Risk
 		int s = runs.stability;
 		int below = s < floor ? start : Paths.NEVER;
 		int collapsed = Paths.NEVER;
-		int fixed = -1;
-		int changed = 0;
+		int mask = -1;
+		int wantB = 0;
+		int wantC = 0;
+		int fixB = Integer.MAX_VALUE;
+		int fixC = Integer.MAX_VALUE;
 		int e = 0;
 		int o = 0;
 		for (int t = start + 1; t <= horizon && collapsed == Paths.NEVER; t++)
@@ -524,14 +529,24 @@ public final class Risk
 			{
 				stability[o++] = clamp(s);
 			}
-			if (fixed < 0 && t >= fixAt)
+			if (mask < 0 && t > from)
 			{
 				int planned = plan.at(t);
-				fixed = planned & MineRules.CHAMBER_A | towardHalf(MineRules.CHAMBER_B, b, planned)
-					| towardHalf(MineRules.CHAMBER_C, c, planned);
-				changed = fixed ^ planned;
+				wantB = towardHalf(MineRules.CHAMBER_B, b, planned);
+				wantC = towardHalf(MineRules.CHAMBER_C, c, planned);
+				mask = (wantB != (planned & MineRules.CHAMBER_B) ? 1 : 0) | (wantC != (planned & MineRules.CHAMBER_C) ? 2 : 0);
+				fixB = (mask & 1) != 0 ? from + timing[mask][1] : Integer.MAX_VALUE;
+				fixC = (mask & 2) != 0 ? from + timing[mask][2] : Integer.MAX_VALUE;
 			}
-			int chambers = fixed >= 0 ? fixed : plan.at(t);
+			int chambers = plan.at(t);
+			if (t >= fixB)
+			{
+				chambers = chambers & ~MineRules.CHAMBER_B | wantB;
+			}
+			if (t >= fixC)
+			{
+				chambers = chambers & ~MineRules.CHAMBER_C | wantC;
+			}
 			while (e < runs.eventTicks.length && runs.eventTicks[e] < t)
 			{
 				e++;
@@ -558,7 +573,9 @@ public final class Risk
 		{
 			stability[o++] = clamp(s);
 		}
-		return new int[]{below, collapsed, changed};
+		mask = Math.max(mask, 0);
+		int lastFix = Math.max(fixB == Integer.MAX_VALUE ? from : fixB, fixC == Integer.MAX_VALUE ? from : fixC);
+		return new int[]{below, collapsed, mask, timing[mask][0], lastFix};
 	}
 
 	/** The chamber bit that drives a vent towards 50: blocked (it rises) below 50, open above. */

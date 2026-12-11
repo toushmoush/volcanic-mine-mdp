@@ -88,8 +88,29 @@ final class Timeline
 		return ceil(m.exitTicks(exit, stageAt[Math.max(from, Math.min(t, leave))]));
 	}
 
+	/** Whether {@code vent} has been checked by tick {@code t} in t's half, before or by the plan. */
+	boolean known(int vent, int t)
+	{
+		int half = t >= MineRules.REROLL_TICK ? MineRules.REROLL_TICK : 0;
+		if (from >= half && checkedNow[vent])
+		{
+			return true;
+		}
+		for (int[] c : checks)
+		{
+			if (c[1] == vent && c[0] >= half && c[0] <= t)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private final boolean[] checkedNow;
+
 	Timeline(Progress progress, PlayerModel m, Plan plan, int from, int leave, boolean[] checkedNow)
 	{
+		this.checkedNow = checkedNow.clone();
 		this.leave = leave;
 		this.from = from;
 		this.m = m;

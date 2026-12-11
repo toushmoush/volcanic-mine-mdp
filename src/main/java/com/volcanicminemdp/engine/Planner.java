@@ -75,14 +75,30 @@ public final class Planner
 	private static final double MARGIN_HIGH = 200;
 	private static final int MARGIN_STEPS = 8;
 	/**
-	 * A rescue: when the rule fires, check B and C and set their chambers to drive them towards 50
-	 * (A is left as it is: the user's way once the game is past stage 2), then go back to mining. It
-	 * costs this many ticks of mining, and the chambers are set this many ticks after the update
-	 * that set it off. Measured in game 6: 114 ticks from stage 3 with C fixed at +99 (without two
-	 * flips of B), 112 from stage 4 with the fixes at +61 and +91.
+	 * A rescue: when the rule fires, check B and C if they are not known this half, and set the
+	 * ones that need it to drive their vents towards 50 (A is left as it is: the user's way once
+	 * the game is past stage 2), then go back to mining. Timings by [stage 4 or later][B and C
+	 * known][mask: 1 B changes, 2 C changes] = {ticks of mining lost, B fixed at +, C fixed at +}.
+	 * Measured in game 6 (stage 3: north B +39, C +54, chamber B +68, chamber C +106, back +121;
+	 * stage 4: +27, +43, +61, +91, back +112), with "check and fix only B" and the fix-only trips
+	 * built from its legs (stage 4's spot is beside chamber B; chamber B to C about 31, C to stage 3
+	 * 14 and to stage 4 21). Stages 1-2 take stage 3's timings and stage 5 stage 4's: not measured.
 	 */
-	static final int RESCUE_TICKS = 115;
-	static final int RESCUE_FIX_AT = 95;
+	private static final int[][][][] RESCUE = {
+		{ // stages 1-3
+			{{81, 0, 0}, {85, 68, 0}, {114, 0, 99}, {121, 68, 106}}, // checking B and C first
+			{{0, 0, 0}, {25, 12, 0}, {55, 0, 41}, {58, 12, 41}}, // already known
+		},
+		{ // stages 4-5
+			{{63, 0, 0}, {65, 61, 0}, {112, 0, 91}, {112, 61, 91}},
+			{{0, 0, 0}, {6, 4, 0}, {57, 0, 36}, {60, 4, 36}},
+		},
+	};
+
+	static int[][] rescueTiming(int stage, boolean known)
+	{
+		return RESCUE[stage >= 4 ? 1 : 0][known ? 1 : 0];
+	}
 	/** How far above the leave margin a rescue may be set off: each is searched. */
 	private static final double[] RESCUE_ABOVE = {15, 30, 50};
 	/**
@@ -100,7 +116,7 @@ public final class Planner
 		final int lookahead;
 		final int step;
 		final double maxRisk;
-		final int safetyFloor;
+		public final int safetyFloor;
 		final Risk.Settings risk;
 		final Risk.Settings checkRisk;
 
@@ -601,13 +617,19 @@ public final class Planner
 		/** Stability after each of the context's updates. */
 		final byte[] stability;
 
-		Rescue(int at, int below, int collapse, int flips, byte[] stability)
+		/** Ticks of mining lost, and the tick of the last fix. */
+		final int lost;
+		final int fixedBy;
+
+		Rescue(int at, int below, int collapse, int flips, byte[] stability, int lost, int fixedBy)
 		{
 			this.at = at;
 			this.below = below;
 			this.collapse = collapse;
 			this.flips = flips;
 			this.stability = stability;
+			this.lost = lost;
+			this.fixedBy = fixedBy;
 		}
 	}
 
@@ -649,6 +671,9 @@ public final class Planner
 		private final ChamberPlan chambers;
 		private final int[] decideUpdate;
 		private final Rescue[][] rescues;
+		/** At each decision: the rescue's timings, and whether there is time for it before the natural leave. */
+		private final int[][][] timing;
+		private final boolean[] rescuable;
 
 		Scorer(Timeline tl, Risk.Paths paths, int[] members, Ctx c, int earliest)
 		{
@@ -688,6 +713,14 @@ public final class Planner
 			}
 			chambers = tl.chamberPlan(c.progress.chambers);
 			rescues = new Rescue[decide.length][];
+			timing = new int[decide.length][][];
+			rescuable = new boolean[decide.length];
+			for (int k = 0; k < decide.length; k++)
+			{
+				int d = decide[k];
+				timing[k] = rescueTiming(tl.stageAt(d), tl.known(1, d) && tl.known(2, d));
+				rescuable[k] = d + timing[k][3][0] < tl.leave;
+			}
 			int n = size();
 			projected = new float[TRENDS.length][decide.length][n];
 			LeaveRule[] rules = new LeaveRule[TRENDS.length];
@@ -777,7 +810,7 @@ public final class Planner
 						leave = decide[k];
 						break;
 					}
-					if (projected[x][k][j] < rescueMargin && decide[k] + RESCUE_TICKS < tl.leave)
+					if (projected[x][k][j] < rescueMargin && rescuable[k])
 					{
 						saved = rescue(k, j);
 						break;
@@ -841,11 +874,10 @@ public final class Planner
 			if (res == null)
 			{
 				byte[] st = new byte[c.updates.length];
-				int[] o = Risk.rescue(c.runs, run(j), chambers, decide[k] + RESCUE_FIX_AT, c.horizon, c.s.safetyFloor, c.updates, st);
-				int fix = decide[k] + RESCUE_FIX_AT;
-				int flipsLeft = Math.max(0, Rewards.MAX_FLIPS - c.progress.flipsUsed - tl.togglesBy(Math.min(fix, tl.leave)));
+				int[] o = Risk.rescue(c.runs, run(j), chambers, decide[k], timing[k], c.horizon, c.s.safetyFloor, c.updates, st);
+				int flipsLeft = Math.max(0, Rewards.MAX_FLIPS - c.progress.flipsUsed - tl.togglesBy(Math.min(o[4], tl.leave)));
 				int flips = Math.min(Integer.bitCount(o[2]), flipsLeft);
-				res = new Rescue(decide[k], o[0], o[1], flips, st);
+				res = new Rescue(decide[k], o[0], o[1], flips, st, o[3], o[4]);
 				rescues[k][j] = res;
 			}
 			return res;
@@ -854,7 +886,7 @@ public final class Planner
 		/** The tick whose mining has been done by {@code t}, after a rescue's lost ticks. */
 		private static int mined(int t, Rescue saved)
 		{
-			return saved == null || t <= saved.at ? t : Math.max(saved.at, t - RESCUE_TICKS);
+			return saved == null || t <= saved.at ? t : Math.max(saved.at, t - saved.lost);
 		}
 
 		private void add(Eval e, int r, double w, int leave, Rescue saved)
@@ -870,7 +902,7 @@ public final class Planner
 			boolean dead = belowAt <= out;
 			boolean gone = collapsedAt <= out;
 			double xp = cumXp[Math.max(c.now, mined(Math.min(leave, collapsedAt), saved))];
-			boolean fixed = saved != null && leave >= saved.at + RESCUE_FIX_AT;
+			boolean fixed = saved != null && leave >= saved.fixedBy;
 			double points = c.progress.points + cumPoints[mined(leave, saved)] + tl.exitBonus
 				+ (fixed ? Rewards.FLIP_POINTS * saved.flips : 0);
 			double rate = Rewards.XP_PER_POINT * c.m.xpMultiplier;

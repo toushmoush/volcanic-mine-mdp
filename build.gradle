@@ -76,5 +76,7 @@ tasks.register('shadowJar', Jar) {
 tasks.register('buildSecondHalf', JavaExec) {
 	classpath = sourceSets.test.runtimeClasspath
 	mainClass = 'com.volcanicminemdp.engine.SecondHalfBuilder'
+	// Entries are built many at once, each with its own 16 MB vent filter.
+	maxHeapSize = '6g'
 	args "${projectDir}/src/main/resources/com/volcanicminemdp/engine/second-half-trace2.tsv"
 }
