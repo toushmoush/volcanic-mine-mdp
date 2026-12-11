@@ -124,8 +124,8 @@ public class PlannerTest
 		TripOption viaBC = UvmTimes.OPTIONS.get(UvmTimes.OPTIONS.size() - 1);
 		// Measured or noted times, plus the 10-tick margin for misclicks.
 		assertEquals(31 + 10, m.exitTicks(plain, 4), 0);
-		assertEquals(49 + 10, m.exitTicks(plain, 5), 0);
-		assertEquals(49 + 10, m.exitTicks(plain, 6), 0); // boulder finished: at stage 5's spot
+		assertEquals(53 + 10, m.exitTicks(plain, 5), 0);
+		assertEquals(53 + 10, m.exitTicks(plain, 6), 0); // boulder finished: at stage 5's spot
 		// Exits that check vents start at stage 5's boulder: from stage 3, walk there first.
 		assertEquals(26 + 26 + viaBC.total + 10, m.exitTicks(viaBC, 3), 1e-9);
 

@@ -76,10 +76,7 @@ public final class UvmTimes
 
 		// "AT B3".
 		trip("from stage 3: fix A and return", AT, 3, 35.72, 0, stop(TOGGLE, A, 21.2)),
-		// Not in the notes: a guess from trace 2, where the user reached the B vent 39 ticks after
-		// leaving stage 3 and C 15 later ("B->C: 12"), assuming the walk back is as long.
-		trip("from stage 3: check B and return (guess)", AT, 3, 79, 0, stop(CHECK, B, 39)),
-		trip("from stage 3: check B, check C, return (guess)", AT, 3, 92, 0, stop(CHECK, B, 39), stop(CHECK, C, 53)),
+		// Checks from stage 3 are measured instead: PlayerModel.TRACE_2_TRIPS.
 
 		// "TO B4": "B3,A,B4 (no fix) 69, fix += 5.72, path -= 9"; the fix after 5+12+2+8 ticks (derived).
 		trip("after stage 3: fix A on the way", AFTER, 3, 65.72, B3_TO_B4, stop(TOGGLE, A, 31.72)),

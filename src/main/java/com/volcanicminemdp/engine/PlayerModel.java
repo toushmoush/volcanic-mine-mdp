@@ -12,7 +12,7 @@ import java.util.List;
 public final class PlayerModel
 {
 	/**
-	 * Trips measured from the user's own trace 2. Stage 3 to 4 (stage 3 finished at e=779): rock at
+	 * Trips measured from the user's own traces. Game 2, stage 3 to 4 (stage 3 finished at e=779): rock at
 	 * +11, block B +15, unblock +18, block +19, mining stage 4 from +31, about what a bare stage
 	 * change costs. Direct is the notes' 26 so that the extra matches the measured transition.
 	 */
@@ -24,7 +24,44 @@ public final class PlayerModel
 		new TripOption("after stage 3: rock, block B, unblock B on the way (from the measured)",
 			TripOption.Anchor.AFTER, 3, 31, 26,
 			new TripOption.Kind[]{TripOption.Kind.TOGGLE, TripOption.Kind.TOGGLE},
-			new int[]{1, 1}, new double[]{15, 18})));
+			new int[]{1, 1}, new double[]{15, 18}),
+		// The user's standard opening, game 3: down the west stairs, a rock from the pile by chamber
+		// A (with a water throw on the way), south A seen at +40, south B at +61, first swing at
+		// stage 1 at +67. Direct is the notes' "W stair, B1: 20t".
+		new TripOption("start: rock, check A, check B (measured)",
+			TripOption.Anchor.START, 0, 67, 20,
+			new TripOption.Kind[]{TripOption.Kind.CHECK, TripOption.Kind.CHECK},
+			new int[]{0, 1}, new double[]{40, 61}),
+		// Game 4: the same, but straight back from south A to unblock chamber A (+52), south B at
+		// +80, first swing at stage 1 at +85.
+		new TripOption("start: rock, check A, fix A, check B (measured)",
+			TripOption.Anchor.START, 0, 85, 20,
+			new TripOption.Kind[]{TripOption.Kind.CHECK, TripOption.Kind.TOGGLE, TripOption.Kind.CHECK},
+			new int[]{0, 0, 1}, new double[]{40, 52, 80}),
+		// Game 4, from stage 3 mid-stage (left at e=476): north B seen at +38, north C at +52, a rock
+		// from the pile by chamber B on the way back (+69), swinging at stage 3 again at +81.
+		new TripOption("from stage 3: check B, check C, return (measured)",
+			TripOption.Anchor.AT, 3, 81, 0,
+			new TripOption.Kind[]{TripOption.Kind.CHECK, TripOption.Kind.CHECK},
+			new int[]{1, 2}, new double[]{38, 52}),
+		// B alone, from the same legs: 38 there and about as long back.
+		new TripOption("from stage 3: check B and return (from game 4's legs)",
+			TripOption.Anchor.AT, 3, 76, 0,
+			new TripOption.Kind[]{TripOption.Kind.CHECK},
+			new int[]{1}, new double[]{38}),
+		// On the way from stage 3 to 4, from the same legs: stage 3 to north B 38, to north C 14,
+		// then C to chamber B's rock pile 17 and on to stage 4's boulder and swinging about 3.
+		// The user's usual way to check after the re-roll when the boulder is about to move.
+		new TripOption("after stage 3: check B and C on the way (from game 4's legs)",
+			TripOption.Anchor.AFTER, 3, 72, UvmTimes.B3_TO_B4,
+			new TripOption.Kind[]{TripOption.Kind.CHECK, TripOption.Kind.CHECK},
+			new int[]{1, 2}, new double[]{38, 52}),
+		// Game 4, stage 3 to 4 (stage 3's last chip at e=591): rock +13, block B +16, unblock +19,
+		// block +20, unblock +23, first swing at stage 4 +32; four flips for a plain change's time.
+		new TripOption("after stage 3: rock, block, unblock, block, unblock B on the way (measured)",
+			TripOption.Anchor.AFTER, 3, 32, 26,
+			new TripOption.Kind[]{TripOption.Kind.TOGGLE, TripOption.Kind.TOGGLE, TripOption.Kind.TOGGLE, TripOption.Kind.TOGGLE},
+			new int[]{1, 1, 1, 1}, new double[]{16, 19, 20, 23})));
 
 	/**
 	 * The user's setup from trace 2 (89 Mining, dragon pickaxe, prospector outfit), with trip times
@@ -39,10 +76,12 @@ public final class PlayerModel
 		concat(UvmTimes.OPTIONS, TRACE_2_TRIPS),
 		// Out by the plain exit, from each stage's boulder: to the stairs (mid-map, level with
 		// stage 3), then about 20 ticks upstairs to the rope ("click on stairs, to rope anim: 20").
-		// Stage 1: the notes' "W stair, B1: 20t". Stage 4: trace 2, stopped mining at e=923, up the
-		// stairs at 934, at the rope at 954. Stage 5: the notes' 49. Stages 2 and 3: by distance to
-		// the stairs (22 and 10 tiles), between the two measured, not walked yet.
-		new double[]{0, 40, 35, 29, 31, 49},
+		// Stage 1: game 3, stopped mining at e=97, up the east stairs at 136 after two water throws,
+		// at the rope at 154 (the notes' 20 + 20 was 17 short). Stage 4: game 2, stopped at 923, up
+		// the stairs at 934, rope at 954. Stage 5: game 4, left at e=938, two water throws, rope at
+		// 991 (the notes say 49). Stages 2 and 3: by distance to the stairs (22 and 10 tiles)
+		// between the measured 1 (38 tiles) and 4 (13), not walked yet.
+		new double[]{0, 57, 40, 29, 31, 53},
 		// To stage 5's boulder, where the notes' exits that check vents start: their direct moves.
 		new double[]{0,
 			UvmTimes.B1_TO_B2 + UvmTimes.B2_TO_B3 + UvmTimes.B3_TO_B4 + UvmTimes.B4_TO_B5,

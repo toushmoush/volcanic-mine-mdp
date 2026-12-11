@@ -207,8 +207,8 @@ recorded at 89 Mining with a dragon pickaxe.
     measured from the user's own traces (`PlayerModel.TRACE_2_TRIPS`: the triple flip of B during
     the stage 3→4 change, about as quick as a bare stage change). Combined stops are one trip.
     Check trips are not in the notes except from the start and around stage 4; those from stages
-    1 and 4 are built from the notes' legs, and those from stage 3 are guesses from trace 2 (B
-    vent reached 39 ticks after leaving stage 3). Stage 2 has none. These need the user's timings.
+    1 and 4 are built from the notes' legs, and those from stage 3 are measured in game 4 (below).
+    Stage 2 has none.
   - **Layout.** From trace 2 positions (x/y on plane 1) and a wiki-style map the user shared
     (about 4.1 px a tile; landmarks read off it are ±2 tiles). North is up.
     - Solo has only the middle-lane boulder, on x=3808, stopping at the five middle circles from
@@ -229,9 +229,11 @@ recorded at 89 Mining with a dragon pickaxe.
       and leaves ("click on stairs, to rope anim: 20 ticks"). In trace 2 the user stopped mining
       stage 4 at e=923 and was up the east stairs at 934, at the rope at 954.
     - **So the exit's time depends on the stage.** Out means up the rope, not just the stairs
-      (the user). `PlayerModel.exitTicks`: plain exit 40, 35, 29, 31, 49 ticks from stages 1-5
-      (stage 1 the notes' "W stair, B1: 20t" + 20; 4 measured in trace 2; 5 the notes' 49; 2
-      and 3 by distance to the stairs, not walked yet). Exits checking vents are the notes' from
+      (the user). `PlayerModel.exitTicks`: plain exit 57, 40, 29, 31, 53 ticks from stages 1-5
+      (1 measured in game 3, with two water throws on the way, 17 more than the notes implied;
+      4 measured in game 2; 5 measured in game 4, the notes' 49 plus water
+      throws; 2 and 3 by distance to the stairs between the two
+      measured, not walked yet). Exits checking vents are the notes' from
       stage 5, so from earlier stages they add the walk to stage 5 (overstated: from stage 4,
       leaving via B is about 71 by the legs, 84 this way). At 5:00 in game 2 this moved the
       do-nothing leave-by from 575 to 595.
@@ -241,9 +243,27 @@ recorded at 89 Mining with a dragon pickaxe.
       measured, not derived from distance. The recorder logs position each tick, so every direct
       walk between landmarks is a leg time; trips become sums of legs. Game 2's routes were
       deliberately unusual (the user checked every vent for the model), so its legs are not typical.
-    - Timings wanted (plan given to the user, 2026-12-11): start, south A, south B, stage 1; after
-      5:00, stage 3 to north B, north C and back; once each, fix chamber A and C, and leave via
-      north B and C. South C from stage 3 is the open question for cheap second-half checks.
+    - Game 3 (`traces/20261211T054053Z.tsv`, left in stage 1) timed the user's standard opening:
+      west stairs, a rock from the pile by chamber A (22, with a water throw), south A seen at
+      40, south B at 61, first swing at stage 1 at 67 (`start: rock, check A, check B
+      (measured)`); and the stage 1 exit above. The opening's route is tick-for-tick the same as
+      game 2's up to the A check.
+    - Game 4 (`traces/20261211T054511Z.tsv`, a full game): the same opening, but from south A
+      straight back to unblock chamber A, which is at (3786, 10155): fixed at 52, south B at 80,
+      first swing 85. At e=476, mid-stage 3, to north B (seen +38) and north C (+52), a rock from
+      the pile by chamber B on the way back, swinging at stage 3 again at +81. The stage 3→4
+      change with four flips of B took 32 ticks from the last chip to the first swing, the same as
+      game 2's triple flip. Stage 4's spot is within reach of chamber B. Stage 5 exit: 53.
+      Stage chips: 1 87-218, 2 246-370, 3 393-591, 4 625-751, 5 789-936.
+    - Game 5 (`traces/20261211T060727Z.tsv`): from the start straight to north B (seen 38), north
+      C (52, the same 14 as game 4), then out: east stairs 75, rope 95, so north C to out is 43.
+      With the notes' 70 for leaving past B and C from stage 5, that leaves about 13 for stage 5
+      to north B, which fits.
+    - Checking B and C during the boulder's 3→4 float is modelled from game 4's legs (72 ticks
+      from the last chip at stage 3 to swinging at stage 4, versus 26 direct). It is the trip to
+      time next: recorded as it is played, the extra over a bare change is read off the positions.
+    - Timings still wanted: once each, fix chamber C, and leave via north B and C. South C from
+      stage 3 is the open question for cheap second-half checks.
   - `Timeline` turns a plan into ticks. A mid-stage trip pushes all later mining back, so it costs
     the last mining of the game whenever it is made; a trip at a stage change costs only its extra
     over the direct walk; if the boulder would be finished with time to spare, trips cost nothing.
