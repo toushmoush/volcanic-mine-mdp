@@ -38,6 +38,32 @@ public class RiskTest
 	}
 
 	@Test
+	public void pathsShowWhatTheSimulatorWouldAtEachObservedTick()
+	{
+		MineState s = new MineState(100, 40, 60, 55, MineRules.CHAMBER_B, 80);
+		VentFilter f = VentFilter.known(s, VentFilter.Settings.DEFAULT);
+		ChamberPlan plan = ChamberPlan.constant(MineRules.CHAMBER_B).then(150, 0);
+		int[] observe = {100, 120, 150, 300, 500};
+		Risk.Paths p = Risk.paths(Risk.draw(f, new Risk.Settings(0, 10, 1)), plan, 500, 60, observe);
+		int below = Risk.Paths.NEVER;
+		for (int t = 101, i = 1; t <= 500; t++)
+		{
+			s = Simulator.step(s.withChambers(plan.at(t)), false);
+			if (below == Risk.Paths.NEVER && s.stability() < 60)
+			{
+				below = t;
+			}
+			if (i < observe.length && t == observe[i])
+			{
+				assertEquals("tick " + t, s.ventA() << 16 | s.ventB() << 8 | s.ventC(), p.observed[i][0]);
+				i++;
+			}
+		}
+		assertEquals(40 << 16 | 60 << 8 | 55, p.observed[0][0]);
+		assertEquals(below, p.below[0]);
+	}
+
+	@Test
 	public void ventsFallingToZeroCollapseOnTheThirdUpdate()
 	{
 		// All unblocked, vents 5 -> 1 by the first update: 50 - 22 + 1 = 29, then 4, then -21.

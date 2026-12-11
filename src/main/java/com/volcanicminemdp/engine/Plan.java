@@ -26,7 +26,7 @@ public final class Plan
 		@Override
 		public String toString()
 		{
-			return start >= 0 ? option + " (leave at " + start + ")" : option.toString();
+			return start >= 0 ? option + " (go at " + start + ")" : option.toString();
 		}
 	}
 

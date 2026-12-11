@@ -315,10 +315,83 @@ public final class Risk
 	 */
 	public static Result evaluate(Runs runs, ChamberPlan plan, int horizon, int floor)
 	{
+		Paths p = paths(runs, plan, horizon, floor, new int[0]);
+		double[] lowest = new double[MineRules.MAX_STABILITY + 1];
+		double[] collapseAt = new double[MineRules.GAME_TICKS + 1];
+		double[] belowAt = new double[MineRules.GAME_TICKS + 1];
+		for (int r = 0; r < p.size(); r++)
+		{
+			double w = runs.weight[r];
+			lowest[p.lowest[r]] += w;
+			if (p.collapse[r] != Paths.NEVER)
+			{
+				collapseAt[p.collapse[r]] += w;
+			}
+			if (p.below[r] != Paths.NEVER)
+			{
+				belowAt[p.below[r]] += w;
+			}
+		}
+		return new Result(runs.start, horizon, lowest, collapseAt, belowAt, floor, runs.vents.length);
+	}
+
+	/**
+	 * What each run does under one plan: when it first falls below the floor and when it collapses,
+	 * and what the vents show at given ticks. Kept per run so that runs can be grouped by what a
+	 * check would show, and each group scored on its own.
+	 */
+	public static final class Paths
+	{
+		/** In {@link #below} and {@link #collapse}: never, up to the horizon. */
+		public static final int NEVER = Integer.MAX_VALUE;
+
+		private final Runs runs;
+		/** The tick each run first falls below the floor; the start tick if it already is. */
+		final int[] below;
+		/** The tick each run collapses. */
+		final int[] collapse;
+		/** The lowest stability each run reaches, 0 for collapse. */
+		final int[] lowest;
+		/** {@code observed[i][r]}: run r's vents (packed) at the end of the i-th observation tick. */
+		final int[][] observed;
+
+		private Paths(Runs runs, int[] below, int[] collapse, int[] lowest, int[][] observed)
+		{
+			this.runs = runs;
+			this.below = below;
+			this.collapse = collapse;
+			this.lowest = lowest;
+			this.observed = observed;
+		}
+
+		public int size()
+		{
+			return below.length;
+		}
+
+		public double weight(int run)
+		{
+			return runs.weight[run];
+		}
+	}
+
+	/**
+	 * Runs a plan of chamber changes over every run up to {@code horizon}, keeping each run's
+	 * outcome, and its vents at each of {@code observeTicks} (ascending, from start to horizon).
+	 */
+	public static Paths paths(Runs runs, ChamberPlan plan, int horizon, int floor, int[] observeTicks)
+	{
 		int start = runs.start;
 		if (horizon < start || horizon > horizonFor(start))
 		{
 			throw new IllegalArgumentException("horizon " + horizon + " outside " + start + "-" + horizonFor(start));
+		}
+		for (int i = 0; i < observeTicks.length; i++)
+		{
+			if (observeTicks[i] < start || observeTicks[i] > horizon || i > 0 && observeTicks[i] < observeTicks[i - 1])
+			{
+				throw new IllegalArgumentException("bad observation ticks");
+			}
 		}
 
 		// The ticks where anything can happen, with their chamber status and event index (-1: none can matter).
@@ -345,10 +418,12 @@ public final class Risk
 			eventIndex[i] = e < runs.eventTicks.length && runs.eventTicks[e] == ticks[i] ? e : -1;
 		}
 
-		double[] lowest = new double[MineRules.MAX_STABILITY + 1];
-		double[] collapseAt = new double[MineRules.GAME_TICKS + 1];
-		double[] belowAt = new double[MineRules.GAME_TICKS + 1];
-		for (int r = 0; r < runs.vents.length; r++)
+		int size = runs.vents.length;
+		int[] belowTick = new int[size];
+		int[] collapseTick = new int[size];
+		int[] lowestOf = new int[size];
+		int[][] observed = new int[observeTicks.length][size];
+		for (int r = 0; r < size; r++)
 		{
 			int packed = runs.vents[r];
 			long bits = runs.events[r];
@@ -357,13 +432,15 @@ public final class Risk
 			int c = Simulator.ventC(packed);
 			int s = runs.stability;
 			int min = Math.max(0, Math.min(s, MineRules.MAX_STABILITY));
-			boolean below = s < floor;
-			if (below)
-			{
-				belowAt[start] += runs.weight[r];
-			}
+			int below = s < floor ? start : Paths.NEVER;
+			int collapsed = Paths.NEVER;
+			int o = 0;
 			for (int i = 0; i < n && min > 0; i++)
 			{
+				while (o < observeTicks.length && observeTicks[o] < ticks[i])
+				{
+					observed[o++][r] = a << 16 | b << 8 | c;
+				}
 				boolean event = eventIndex[i] >= 0 && (bits >>> eventIndex[i] & 1) != 0;
 				if (move[i] && !event)
 				{
@@ -373,23 +450,28 @@ public final class Risk
 					c = Simulator.ventC(moved);
 				}
 				s = Simulator.nextStability(s, a, b, c, ticks[i], event);
-				if (!below && s < floor)
+				if (below == Paths.NEVER && s < floor)
 				{
-					below = true;
-					belowAt[ticks[i]] += runs.weight[r];
+					below = ticks[i];
 				}
 				if (s <= 0)
 				{
 					min = 0;
-					collapseAt[ticks[i]] += runs.weight[r];
+					collapsed = ticks[i];
 				}
 				else
 				{
 					min = Math.min(min, s);
 				}
 			}
-			lowest[min] += runs.weight[r];
+			while (o < observeTicks.length)
+			{
+				observed[o++][r] = a << 16 | b << 8 | c;
+			}
+			belowTick[r] = below;
+			collapseTick[r] = collapsed;
+			lowestOf[r] = min;
 		}
-		return new Result(start, horizon, lowest, collapseAt, belowAt, floor, runs.vents.length);
+		return new Paths(runs, belowTick, collapseTick, lowestOf, observed);
 	}
 }

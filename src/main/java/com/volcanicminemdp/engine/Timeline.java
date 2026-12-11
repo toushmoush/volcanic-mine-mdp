@@ -31,18 +31,44 @@ final class Timeline
 	final boolean valid;
 	/** The last tick of any trip's stop before leaving, or -1. */
 	final int lastStop;
+	/** The tick each stage (1-5) is finished, or -1 if not before leaving. */
+	final int[] stageDone = new int[Rewards.STAGES + 1];
+	/** The stage being mined or walked to on each tick from the start to leaving: where the exit starts. */
+	private final int[] stageAt = new int[MineRules.GAME_TICKS + 1];
+	private final int from;
+	private final PlayerModel m;
+	private final TripOption exit;
 
-	/** The latest the player can stop mining and still be out by the end with {@code exit}. */
-	static int naturalLeave(TripOption exit)
+	/**
+	 * The plan, leaving as late as it can and still be out by the end: at the last tick of play
+	 * unless the walk out from where the player is then would take too long.
+	 */
+	static Timeline natural(Progress progress, PlayerModel m, Plan plan, int from, boolean[] checkedNow)
 	{
-		return Math.min(Rewards.LAST_ACTION_TICK, MineRules.GAME_TICKS - 1 - ceil(exit.total));
+		Timeline full = new Timeline(progress, m, plan, from, Math.max(from, Rewards.LAST_ACTION_TICK), checkedNow);
+		for (int t = full.leave; t > from; t--)
+		{
+			if (t + full.exitAt(t) <= MineRules.GAME_TICKS - 1)
+			{
+				return t == full.leave ? full : new Timeline(progress, m, plan, from, t, checkedNow);
+			}
+		}
+		return new Timeline(progress, m, plan, from, from, checkedNow);
+	}
+
+	/** Ticks to get out from the boulder of the stage on tick {@code t} (at most the leave tick). */
+	int exitAt(int t)
+	{
+		return ceil(m.exitTicks(exit, stageAt[Math.max(from, Math.min(t, leave))]));
 	}
 
 	Timeline(Progress progress, PlayerModel m, Plan plan, int from, int leave, boolean[] checkedNow)
 	{
 		this.leave = leave;
-		// Leaving later than the natural time means being inside at 0:00, unless leaving right now.
-		boolean ok = leave >= from && (leave <= naturalLeave(plan.exit()) || leave == from);
+		this.from = from;
+		this.m = m;
+		this.exit = plan.exit();
+		boolean ok = leave >= from;
 		List<int[]> stops = new ArrayList<>(); // {tick, kind, target}
 
 		int stage = progress.stage;
@@ -71,10 +97,13 @@ final class Timeline
 		int nextAt = 0;
 		int[] afterDone = new int[Rewards.STAGES + 1];
 		Arrays.fill(afterDone, -1);
+		Arrays.fill(stageDone, -1);
 
 		double rate = 1 / m.ticksPerHit;
+		stageAt[from] = stage;
 		for (int t = from + 1; t <= leave; t++)
 		{
+			stageAt[t] = stage;
 			if (nextAt < at.size() && at.get(nextAt).start == t)
 			{
 				Plan.Choice c = at.get(nextAt++);
@@ -98,6 +127,7 @@ final class Timeline
 			if (hits <= 1e-9)
 			{
 				int done = stage++;
+				stageDone[done] = t;
 				if (done == Rewards.STAGES)
 				{
 					points[t] += Rewards.COMPLETION_POINTS;
@@ -130,7 +160,10 @@ final class Timeline
 			last = Math.max(last, s[0]);
 		}
 		this.lastStop = last;
-		schedule(stops, plan.exit(), leave);
+		// Leaving later than the last tick of play, or too late to be out by 0:00, is not possible,
+		// except leaving right now.
+		ok &= leave == from || leave <= Rewards.LAST_ACTION_TICK && leave + exitAt(leave) <= MineRules.GAME_TICKS - 1;
+		schedule(stops, plan.exit(), leave + ceil(m.exitShift(plan.exit(), stageAt[leave])));
 
 		stops.sort(Comparator.comparingInt(s -> s[0]));
 		boolean[] checked = checkedNow.clone();

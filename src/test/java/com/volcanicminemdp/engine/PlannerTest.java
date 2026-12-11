@@ -45,7 +45,7 @@ public class PlannerTest
 
 	private static Timeline timeline(PlayerModel m, Plan p)
 	{
-		return new Timeline(Progress.start(0), m, p, 0, Timeline.naturalLeave(p.exit()), NONE_CHECKED);
+		return Timeline.natural(Progress.start(0), m, p, 0, NONE_CHECKED);
 	}
 
 	@Test
@@ -117,6 +117,28 @@ public class PlannerTest
 	}
 
 	@Test
+	public void leavingIsTimedFromTheStageThePlayerIsOn()
+	{
+		PlayerModel m = PlayerModel.TRACE_2;
+		TripOption plain = m.fastestExit();
+		TripOption viaBC = UvmTimes.OPTIONS.get(UvmTimes.OPTIONS.size() - 1);
+		// Measured or noted times, plus the 10-tick margin for misclicks.
+		assertEquals(31 + 10, m.exitTicks(plain, 4), 0);
+		assertEquals(49 + 10, m.exitTicks(plain, 5), 0);
+		assertEquals(49 + 10, m.exitTicks(plain, 6), 0); // boulder finished: at stage 5's spot
+		// Exits that check vents start at stage 5's boulder: from stage 3, walk there first.
+		assertEquals(26 + 26 + viaBC.total + 10, m.exitTicks(viaBC, 3), 1e-9);
+
+		// Deep in stage 3 at the end, the plain exit leaves at the last tick of play; via B and C
+		// it has to start out early enough to make the walk.
+		Progress late = new Progress(0, 0, 0, 3, 41, 0);
+		assertEquals(Rewards.LAST_ACTION_TICK, Timeline.natural(late, m, Plan.stay(plain), 900, NONE_CHECKED).leave);
+		Timeline via = Timeline.natural(late, m, Plan.stay(viaBC), 800, NONE_CHECKED);
+		assertEquals(MineRules.GAME_TICKS - 1 - (int) Math.ceil(m.exitTicks(viaBC, 3)), via.leave);
+		assertTrue(via.valid);
+	}
+
+	@Test
 	public void aTripAtTheWrongStageIsNotAPlan()
 	{
 		assertFalse(timeline(SLOW, Plan.stay(EXIT_49).with(FIX_B_AT_2, 50)).valid);
@@ -156,8 +178,9 @@ public class PlannerTest
 		Progress p = new Progress(900, 6, 0, 3, 20, 0);
 		Planner.Option best = Planner.plan(f, p, PlayerModel.TRACE_2, Planner.Settings.DEFAULT).best();
 		assertTrue("best " + best, best.safe);
-		// Out (49 ticks of walking) before stability goes below 10 at 675.
-		assertTrue("best " + best, best.leave + 49 < 675);
+		// Out (from stage 3) before stability goes below 10 at 675.
+		int walk = (int) Math.ceil(PlayerModel.TRACE_2.exitTicks(best.plan.exit(), 3));
+		assertTrue("best " + best, best.leave + walk < 675);
 		assertTrue("best " + best, best.forced || best.leave == 600);
 	}
 
@@ -171,5 +194,9 @@ public class PlannerTest
 		Planner.Option best = r.best();
 		assertTrue("best " + best, best.safe && !best.forced && best.plan.choices().isEmpty());
 		assertEquals(PlayerModel.TRACE_2.fastestExit(), best.plan.exit());
+		for (Planner.Option o : r.ranked)
+		{
+			assertTrue("nothing left to check: " + o, o.branches.isEmpty());
+		}
 	}
 }

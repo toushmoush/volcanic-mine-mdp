@@ -36,7 +36,21 @@ public final class PlayerModel
 		754.0 / 15, // mean of the 15 fragments in trace 2 (gold 5, mithril 2, adamantite 4, runite 4)
 		1320.0 / 15, // their base XP: 40, 60, 100 and 150 each
 		1.025, // prospector outfit: 41 XP for a gold fragment listed at 40
-		concat(UvmTimes.OPTIONS, TRACE_2_TRIPS));
+		concat(UvmTimes.OPTIONS, TRACE_2_TRIPS),
+		// Out by the plain exit, from each stage's boulder: to the stairs (mid-map, level with
+		// stage 3), then about 20 ticks upstairs to the rope ("click on stairs, to rope anim: 20").
+		// Stage 1: the notes' "W stair, B1: 20t". Stage 4: trace 2, stopped mining at e=923, up the
+		// stairs at 934, at the rope at 954. Stage 5: the notes' 49. Stages 2 and 3: by distance to
+		// the stairs (22 and 10 tiles), between the two measured, not walked yet.
+		new double[]{0, 40, 35, 29, 31, 49},
+		// To stage 5's boulder, where the notes' exits that check vents start: their direct moves.
+		new double[]{0,
+			UvmTimes.B1_TO_B2 + UvmTimes.B2_TO_B3 + UvmTimes.B3_TO_B4 + UvmTimes.B4_TO_B5,
+			UvmTimes.B2_TO_B3 + UvmTimes.B3_TO_B4 + UvmTimes.B4_TO_B5,
+			UvmTimes.B3_TO_B4 + UvmTimes.B4_TO_B5,
+			UvmTimes.B4_TO_B5,
+			0},
+		10); // the user's margin on every way out, for misclicks
 
 	private static List<TripOption> concat(List<TripOption> a, List<TripOption> b)
 	{
@@ -51,6 +65,19 @@ public final class PlayerModel
 	final double fragmentXp;
 	final double xpMultiplier;
 	final List<TripOption> trips;
+	/** Ticks out by the plain exit from each stage (index 1-5), or null: every exit's own total. */
+	private final double[] plainExit;
+	/** Ticks from each stage's boulder to stage 5's, where exits that check vents start. */
+	private final double[] toLastStage;
+	/** Ticks added to every way out, as slack for misclicks. */
+	final int exitMargin;
+
+	/** As the full constructor, with every exit taking its own total from wherever the player is. */
+	public PlayerModel(double ticksPerHit, int transitionTicks, double fragmentPoints, double fragmentXp,
+		double xpMultiplier, List<TripOption> trips)
+	{
+		this(ticksPerHit, transitionTicks, fragmentPoints, fragmentXp, xpMultiplier, trips, null, null, 0);
+	}
 
 	/**
 	 * @param ticksPerHit     average ticks per successful hit while mining
@@ -59,10 +86,26 @@ public final class PlayerModel
 	 * @param fragmentXp      mean base XP of an ore fragment
 	 * @param xpMultiplier    1 plus any XP bonus (prospector outfit 1.025), applied to all Mining XP
 	 * @param trips           the trips the player can make, with their timings; must include an exit
+	 * @param plainExit       ticks out by the plain exit (no stops) from each stage, index 1-5
+	 * @param toLastStage     ticks from each stage's boulder to stage 5's, index 1-5; exits with
+	 *                        stops are timed from there, so leaving by one costs this walk first
+	 * @param exitMargin      ticks added to every way out, as slack for misclicks
 	 */
 	public PlayerModel(double ticksPerHit, int transitionTicks, double fragmentPoints, double fragmentXp,
-		double xpMultiplier, List<TripOption> trips)
+		double xpMultiplier, List<TripOption> trips, double[] plainExit, double[] toLastStage, int exitMargin)
 	{
+		if (exitMargin < 0)
+		{
+			throw new IllegalArgumentException("negative exit margin");
+		}
+		this.exitMargin = exitMargin;
+		if ((plainExit == null) != (toLastStage == null)
+			|| plainExit != null && (plainExit.length != Rewards.STAGES + 1 || toLastStage.length != Rewards.STAGES + 1))
+		{
+			throw new IllegalArgumentException("exit times need a value for each stage");
+		}
+		this.plainExit = plainExit == null ? null : plainExit.clone();
+		this.toLastStage = toLastStage == null ? null : toLastStage.clone();
 		if (ticksPerHit < 1 || transitionTicks < 0 || trips.stream().noneMatch(t -> t.anchor == TripOption.Anchor.EXIT))
 		{
 			throw new IllegalArgumentException("bad player model");
@@ -75,7 +118,28 @@ public final class PlayerModel
 		this.trips = Collections.unmodifiableList(trips);
 	}
 
-	/** The quickest way out. */
+	/**
+	 * Ticks from leaving the boulder of {@code stage} (6: boulder finished) to being up the rope by
+	 * {@code exit}, margin included.
+	 */
+	double exitTicks(TripOption exit, int stage)
+	{
+		int k = Math.min(Math.max(stage, 1), Rewards.STAGES);
+		if (plainExit == null)
+		{
+			return exit.total + exitMargin;
+		}
+		return (exit.stops() == 0 ? plainExit[k] : toLastStage[k] + exit.total) + exitMargin;
+	}
+
+	/** Ticks walked before {@code exit}'s own timings start, leaving from {@code stage}. */
+	double exitShift(TripOption exit, int stage)
+	{
+		int k = Math.min(Math.max(stage, 1), Rewards.STAGES);
+		return plainExit == null || exit.stops() == 0 ? 0 : toLastStage[k];
+	}
+
+	/** The quickest way out from stage 5 (from every stage, every exit with stops is slower still). */
 	TripOption fastestExit()
 	{
 		TripOption best = null;

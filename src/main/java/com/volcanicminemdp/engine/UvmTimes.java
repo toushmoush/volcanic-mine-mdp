@@ -45,6 +45,12 @@ public final class UvmTimes
 			stop(CHECK, A, 32), stop(TOGGLE, A, 44.72), stop(CHECK, B, 71.72)),
 
 		// "AT B1": out from stage 1 and back.
+		// Checks, from the notes' legs (derived): "B vent to B1: 3t", "A vent to B vent: 19t",
+		// "interact vent: 1t"; C vent about 17 from stage 1 ("B1,C,B,B2 =15+2+1+...").
+		trip("from stage 1: check B and return", AT, 1, 7, 0, stop(CHECK, B, 4)),
+		trip("from stage 1: check A and return", AT, 1, 45, 0, stop(CHECK, A, 23)),
+		trip("from stage 1: check B, check A, return", AT, 1, 46, 0, stop(CHECK, B, 4), stop(CHECK, A, 24)),
+		trip("from stage 1: check C and return", AT, 1, 35, 0, stop(CHECK, C, 18)),
 		trip("from stage 1: fix A and return", AT, 1, 58, 0, stop(TOGGLE, A, 32)),
 		trip("from stage 1: fix B and return", AT, 1, 69.22, 0, stop(TOGGLE, B, 47.22)),
 		trip("from stage 1: fix C and return", AT, 1, 72.22, 0, stop(TOGGLE, C, 43.22)),
@@ -70,11 +76,22 @@ public final class UvmTimes
 
 		// "AT B3".
 		trip("from stage 3: fix A and return", AT, 3, 35.72, 0, stop(TOGGLE, A, 21.2)),
+		// Not in the notes: a guess from trace 2, where the user reached the B vent 39 ticks after
+		// leaving stage 3 and C 15 later ("B->C: 12"), assuming the walk back is as long.
+		trip("from stage 3: check B and return (guess)", AT, 3, 79, 0, stop(CHECK, B, 39)),
+		trip("from stage 3: check B, check C, return (guess)", AT, 3, 92, 0, stop(CHECK, B, 39), stop(CHECK, C, 53)),
 
 		// "TO B4": "B3,A,B4 (no fix) 69, fix += 5.72, path -= 9"; the fix after 5+12+2+8 ticks (derived).
 		trip("after stage 3: fix A on the way", AFTER, 3, 65.72, B3_TO_B4, stop(TOGGLE, A, 31.72)),
 
+		// "TO B4", checking A: "B3,A,B4 (no fix): =5+12+2+8+5+1+8+13+10+5=69", "path -= 9" (derived).
+		trip("after stage 3: check A on the way", AFTER, 3, 60, B3_TO_B4, stop(CHECK, A, 32)),
+
 		// "AT B4": "C fix (and back to NW of gas): 39t"; "B4->C:20", C fix offset 7 (derived).
+		// Checks from the legs: "B4->B:23", "B4->C:20", "C->B: 14" (derived).
+		trip("from stage 4: check B and return", AT, 4, 47, 0, stop(CHECK, B, 24)),
+		trip("from stage 4: check C and return", AT, 4, 41, 0, stop(CHECK, C, 21)),
+		trip("from stage 4: check C, check B, return", AT, 4, 59, 0, stop(CHECK, C, 21), stop(CHECK, B, 36)),
 		trip("from stage 4: fix C and return", AT, 4, 39, 0, stop(TOGGLE, C, 27)),
 
 		// "TO B5": "B4-B-B5=35", "B4-C-B-B5=47" (B and C here are the vents).
