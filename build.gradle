@@ -14,7 +14,7 @@ repositories {
 }
 
 def runeLiteVersion = 'latest.release'
-def pluginMainClass = 'com.volcanicminesolo.VolcanicMineSoloPluginTest'
+def pluginMainClass = 'com.volcanicminemdp.VolcanicMineMdpPluginTest'
 
 dependencies {
 	compileOnly group: 'net.runelite', name:'client', version: runeLiteVersion
@@ -27,7 +27,7 @@ dependencies {
 	testImplementation group: 'net.runelite', name:'jshell', version: runeLiteVersion
 }
 
-group = 'com.volcanicminesolo'
+group = 'com.volcanicminemdp'
 
 tasks.withType(JavaCompile).configureEach {
 	options.encoding = 'UTF-8'

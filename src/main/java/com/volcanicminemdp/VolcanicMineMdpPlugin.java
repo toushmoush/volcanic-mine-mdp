@@ -1,4 +1,4 @@
-package com.volcanicminesolo;
+package com.volcanicminemdp;
 
 import javax.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
@@ -15,7 +15,7 @@ import net.runelite.client.plugins.PluginDescriptor;
 	description = "Collapse risk and route advice for solo Volcanic Mine",
 	tags = {"volcanic", "mine", "vm", "mining", "fossil island"}
 )
-public class VolcanicMineSoloPlugin extends Plugin
+public class VolcanicMineMdpPlugin extends Plugin
 {
 	@Inject
 	private Client client;

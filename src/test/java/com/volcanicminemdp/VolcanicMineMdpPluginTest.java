@@ -1,13 +1,13 @@
-package com.volcanicminesolo;
+package com.volcanicminemdp;
 
 import net.runelite.client.RuneLite;
 import net.runelite.client.externalplugins.ExternalPluginManager;
 
-public class VolcanicMineSoloPluginTest
+public class VolcanicMineMdpPluginTest
 {
 	public static void main(String[] args) throws Exception
 	{
-		ExternalPluginManager.loadBuiltin(VolcanicMineSoloPlugin.class);
+		ExternalPluginManager.loadBuiltin(VolcanicMineMdpPlugin.class);
 		RuneLite.main(args);
 	}
 }
