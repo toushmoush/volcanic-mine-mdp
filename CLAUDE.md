@@ -17,25 +17,70 @@ propose contributing to UVM instead.
 ## Working model of the mechanics
 
 None of this is official. It was reverse-engineered by UVM (`rtaylor4444/UltimateVolcanicMine`) and
-`masterByro/volcanicMine`. Treat every line as a hypothesis until recorded traces confirm it.
+`masterByro/volcanicMine`, then checked against our own traces in `traces/`. Items marked
+**confirmed** fit every observation in those traces; everything else is still a hypothesis.
 
-- Tick = 0.6 s. Vents move every 10 ticks and stability updates every 25. The gaps between stability
-  updates therefore alternate between 2 and 3 vent moves.
-- Vent drift: up 2 per move if its chamber is blocked, down 2 if unblocked. Only 1 inside 41–59.
-  If A is in 41–59, B and C each move 1 less. If B is in 41–59, C moves 1 less. Clamped 0–100.
-- Stability change = −25 + Σ s(v), where s(v) = ceil(16·(50−|50−v|)/50). Stability starts at 50 and
-  is capped at 100. The last update is at 0:45; at 0:30 stability is set to 5%.
-- The unexplained ±1 per update ("ε"): UVM assumes {0,+1} for solo, and masterByro's Python alternates
-  0/1. UVM's own 2023–24 solo logs fit the formula exactly on 11 of 17 updates, with misses of +1 and
-  −1 that tend to persist within a game. Unresolved.
-- Vents start uniform in 30–70 (assumed) and re-roll at the 5:00 mark, to 25–75 for solo per UVM's
-  reading of the 2024-05-08 change.
-- masterByro's Python uses ceil(d/3) per vent instead. The available logs favour 16/50.
-- Boulder: stages of 41/41/41/41/61 HP. In solo every successful hit removes 1 HP ("chip off" or
-  "mine out ... fragment" chat messages).
-- Rewards: cap (block or unblock) 50 points, at most 300 per game; vent check 50 points; full boulder
-  +100. Points convert to 3.8 XP each (3.895 with prospector). Dying loses the points; mining XP
-  already earned is kept.
+Evidence so far: two solo games. "Confirmed" means "no counterexample yet", not proven.
+- `traces/2026-12-10-solo-1.txt`: varbit changes only, one vent unknown in each half; fitted by
+  `traces/check_2026-12-10-solo-1.py`.
+- `traces/20261211T023317Z.tsv`: full recorder trace, all three vents known for most of both
+  halves; checked by `traces/check_trace.py` (uses logged values only, no inference).
+That first file predates the recorder: it is `tick name = value` lines and calls the phase varbit
+`progress`. The recorder (setting "Record games", off by default) writes later games as TSV to
+`~/.runelite/plugin-data/volcanic-mine-mdp/traces/`; copy them into `traces/` to keep them.
+
+**Timing**
+- Tick = 0.6 s. Let T0 be the tick the phase varbit goes 1→2. Vents move at T0+10k; stability
+  updates at T0+25k (first at T0+25). **Confirmed.** Gaps between updates alternate 2 and 3 moves.
+- The game lasts 1000 ticks. `FOSSIL_MINE_TIME_REMAINING` is ticks remaining (1000 at T0), but the
+  client only sees it change every 6 ticks. In the lobby it counts down from 50.
+- `FOSSIL_MINE_PROGRESS_STATUS` is the **game phase**, not boulder progress: 1 lobby, 2 game,
+  3 from the 0:30 eruption (T0+950), 0 after leaving. Boulder HP is not exposed as a varbit.
+
+**Vents**
+- Drift: up if the chamber is blocked, down if unblocked, 2 per move, 1 inside 41–59. B moves 1 less
+  while A is in 41–59; C moves 1 less for each of A and B in 41–59, so 0 when both are. Updated in
+  order C, B, A, each seeing the others' pre-move values. Clamped 0–100. **Confirmed**, including
+  B frozen for 15 moves and C frozen while both A and B were in band.
+- Chamber status bits: A=1, B=2, C=4; set = blocked. A change applies from the next move (a change
+  on a move tick applies to that move). **Confirmed.**
+- **Skipped moves:** at some move ticks no vent moves at all. All 10 skips across both traces fell on
+  ticks T0+30k+10, and none elsewhere (69 moves checked in trace 2, no other mismatch). Those are
+  the move ticks that coincide with a 15-tick event cycle at T0+15k+10: every "A sudden earthquake
+  strikes the cavern!" message falls on that cycle. Both earthquakes that landed on a move tick
+  skipped the move; two other skips had no earthquake message. Working hypothesis: an event rolled
+  on the 15-tick cycle replaces the vent move when the two coincide, and earthquakes are one
+  visible kind. A skipped move shifts a vent for the rest of the half, which would explain the
+  "ε" seen in UVM's logs: a ±1 error that persists within a game.
+- The first chamber is already blocked at T0 (A in trace 1, B in trace 2).
+- Unchecked vents read 127. Vents start in 30–70 (assumed) and re-roll at the 5:00 mark (T0+500).
+  The assumed solo re-roll range 25–75 is doubtful: the first trace's second half fits only if A
+  re-rolled to 25 or below.
+
+**Stability**
+- Change = −25 + Σ s(v), s(v) = ceil(16·(50−|50−v|)/50), using post-move vent values on ticks that
+  are also move ticks. Starts at 50; capped at 100, and the cap is real (the internal value does
+  not exceed it). **Confirmed** with no ±1 term: all 15 uncapped updates of trace 1 (one vent
+  inferred) and all 18 updates of trace 2 where every vent was known.
+- The 5:00 update uses the pre-re-roll vent values. At 0:30 stability is set to 5.
+- History: UVM assumes ε ∈ {0,+1} for solo and masterByro alternates 0/1; UVM's 2023–24 solo logs
+  fit exactly on 11 of 17 updates. masterByro's ceil(d/3) per vent is ruled out.
+
+**Boulder and rewards**
+- Boulder: stages of 41/41/41/41/61 HP. The first four are **confirmed** at exactly 41 hits each
+  in trace 2; the fifth (61) was not reached. In solo every successful hit removes 1 HP and gives
+  one mining XP drop and one chat message: "You chip off a part of the boulder." or, instead of
+  that, "You mine out one <ore> ore fragment."
+- Boulder stage changes show as NPCs 7807–7816 (`FOSSIL_MINING_BOULDER_*_BREAKING` then
+  `_FLOATING`) and objects 31034–31038. Between stages the boulder floats for 8–23 ticks before
+  it can be mined again.
+- Points (`FOSSIL_MINE_TEMP_PTS`): +1 per hit; +50 per cap flip (at most 6, 300 points); +50 per
+  vent check. Fragment hits pay by ore instead: gold +34, mithril +44, adamantite +55, runite +70.
+  Trace 1 also has one +25 that is not yet attributed. No +100 boulder bonus has been seen; neither
+  game finished the fifth stage.
+- Trace 2 shows 1-damage hitsplats (type 16) on most T0+30k+10 ticks mid-game. Cause unknown.
+- Points convert to 3.8 XP each (3.895 with prospector). Dying loses the points; mining XP already
+  earned is kept.
 
 ## Intended architecture
 
@@ -43,8 +88,8 @@ None of this is official. It was reverse-engineered by UVM (`rtaylor4444/Ultimat
   filter over unknown vent values (directions are known from the chamber varbit). Unit-tested by
   replaying recorded traces.
 - A planner that evaluates a small set of candidate plans against the posterior, by expected XP/hr.
-- A dev-only trace recorder first, to confirm the model. Hub plugins must do file I/O through
-  `net.runelite.client.util.Filepath`, never `java.io`.
+- A trace recorder (off by default) that writes each game to a file, to confirm the model. Hub
+  plugins must do file I/O through `net.runelite.client.util.Filepath`, never `java.io`.
 
 ## Policy notes (checked 2026-12-10)
 
