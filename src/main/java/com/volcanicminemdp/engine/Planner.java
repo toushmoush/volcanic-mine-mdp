@@ -106,10 +106,12 @@ public final class Planner
 	 * is scored without: they are slow to score and only help plans that would otherwise leave.
 	 */
 	private static final int RESCUE_CANDIDATES = 30;
+	/** How sure the filter must be which side of 50 an unchecked vent is on to change its chamber. */
+	static final double SURE = 0.9;
 
 	public static final class Settings
 	{
-		public static final Settings DEFAULT = new Settings(150, 10, 0.001, 10,
+		public static final Settings DEFAULT = new Settings(150, 10, 0.001, 10, 11,
 			new Risk.Settings(Risk.Settings.DEFAULT.eventProbability, 4_000, 1),
 			new Risk.Settings(Risk.Settings.DEFAULT.eventProbability, 16_000, 1));
 
@@ -117,6 +119,7 @@ public final class Planner
 		final int step;
 		final double maxRisk;
 		public final int safetyFloor;
+		final double xpPerTickSaved;
 		final Risk.Settings risk;
 		final Risk.Settings checkRisk;
 
@@ -125,12 +128,17 @@ public final class Planner
 		 * @param step        spacing of mid-stage trip start times
 		 * @param maxRisk     the most chance of stability falling below the floor a plan may accept
 		 * @param safetyFloor the stability treated as death for {@code maxRisk}; 1 is collapse itself
+		 * @param xpPerTickSaved what a tick out before 0:30 is worth, in XP: the next game starts that
+		 *                    much sooner. The aim is XP per hour, so this is the user's rate over a
+		 *                    whole cycle: about 12,000 XP a game in 950 ticks plus a minute between
+		 *                    games (the user), about 11. Zero would maximise XP per game.
 		 * @param risk        runs used to score every plan
 		 * @param checkRisk   runs for check plans, more since they are split by what the check shows
 		 */
-		public Settings(int lookahead, int step, double maxRisk, int safetyFloor, Risk.Settings risk, Risk.Settings checkRisk)
+		public Settings(int lookahead, int step, double maxRisk, int safetyFloor, double xpPerTickSaved,
+			Risk.Settings risk, Risk.Settings checkRisk)
 		{
-			if (lookahead < 0 || step < 1 || !(maxRisk >= 0 && maxRisk < 1) || safetyFloor < 1)
+			if (lookahead < 0 || step < 1 || !(maxRisk >= 0 && maxRisk < 1) || safetyFloor < 1 || !(xpPerTickSaved >= 0))
 			{
 				throw new IllegalArgumentException("bad planner settings");
 			}
@@ -138,8 +146,17 @@ public final class Planner
 			this.step = step;
 			this.maxRisk = maxRisk;
 			this.safetyFloor = safetyFloor;
+			this.xpPerTickSaved = xpPerTickSaved;
 			this.risk = risk;
 			this.checkRisk = checkRisk;
+		}
+
+		/** The same, scoring plans on {@code runs} runs and check plans on {@code checkRuns}. */
+		public Settings withRuns(int runs, int checkRuns)
+		{
+			return new Settings(lookahead, step, maxRisk, safetyFloor, xpPerTickSaved,
+				new Risk.Settings(risk.eventProbability, runs, risk.seed),
+				new Risk.Settings(checkRisk.eventProbability, checkRuns, checkRisk.seed));
 		}
 	}
 
@@ -213,7 +230,7 @@ public final class Planner
 	public static final class Option
 	{
 		public final Plan plan;
-		/** Expected Mining XP from now on. */
+		/** Expected Mining XP from now on, plus time saved for the next game at the cycle XP rate. */
 		public final double value;
 		/**
 		 * Chance stability falls below the safety floor before the player is out (or the half ends).
@@ -549,6 +566,12 @@ public final class Planner
 		/** Stability now, and the change at the latest update. */
 		final int stability;
 		final int change;
+		/**
+		 * Vents the player can judge now without checking: checked, or the filter is at least
+		 * {@link #SURE} sure which side of 50 they are on. Only these, and vents checked by the plan
+		 * first, may have their chamber changed.
+		 */
+		final boolean[] sure = new boolean[3];
 		/** The second half's value, for first-half plans; null in the second half or without a table. */
 		final SecondHalf second;
 		/** Runs under each chamber plan, observed at every update: exit variants and branches share them. */
@@ -583,8 +606,21 @@ public final class Planner
 		{
 			int now = belief.elapsed();
 			boolean[] checked = {belief.checked(0), belief.checked(1), belief.checked(2)};
-			return new Ctx(Risk.draw(belief, runs), now, Risk.horizonFor(now), progress, m, checked, s,
+			Ctx c = new Ctx(Risk.draw(belief, runs), now, Risk.horizonFor(now), progress, m, checked, s,
 				belief.stability(), belief.lastChange(), now < MineRules.REROLL_TICK ? SecondHalf.of(m) : null);
+			for (int v = 0; v < 3; v++)
+			{
+				double[] p = belief.marginal(v);
+				double below = 0;
+				double above = 0;
+				for (int x = 0; x < p.length; x++)
+				{
+					below += x < 50 ? p[x] : 0;
+					above += x > 50 ? p[x] : 0;
+				}
+				c.sure[v] = checked[v] || below >= SURE || above >= SURE;
+			}
+			return c;
 		}
 
 		Risk.Paths paths(Timeline tl, int[] observe)
@@ -906,14 +942,26 @@ public final class Planner
 			double points = c.progress.points + cumPoints[mined(leave, saved)] + tl.exitBonus
 				+ (fixed ? Rewards.FLIP_POINTS * saved.flips : 0);
 			double rate = Rewards.XP_PER_POINT * c.m.xpMultiplier;
-			e.value += w * (xp + (gone ? 0 : rate * points));
+			e.value += w * (xp + (gone ? 0 : rate * points) + timeSaved(gone ? Math.min(out, collapsedAt) : out));
 			e.points += w * points;
 			e.risk += dead ? w : 0;
 			e.collapse += gone ? w : 0;
 			e.leave = Math.min(e.leave, leave);
 		}
 
-		/** A run still in at 5:00: the first half as planned, then the second half's value from the table. */
+		/**
+		 * Out (or dead) at {@code out}: the next game starts that much before 0:30, the latest anyone
+		 * is out, and those ticks are worth the cycle's XP rate.
+		 */
+		private double timeSaved(int out)
+		{
+			return c.s.xpPerTickSaved * Math.max(0, MineRules.ERUPTION_TICK - out);
+		}
+
+		/**
+		 * A run still in at 5:00: the first half as planned, then the second half's value from the
+		 * table (time saved included, as the table's plans are scored the same way).
+		 */
 		private void carry(Eval e, int r, double w, Rescue saved)
 		{
 			int t = MineRules.REROLL_TICK;
@@ -1043,7 +1091,7 @@ public final class Planner
 	static Option scorePlan(Plan p, Ctx c, boolean rescue)
 	{
 		Timeline tl = Timeline.natural(c.progress, c.m, p, c.now, c.checked);
-		if (!tl.valid || tl.lastStop > c.horizon)
+		if (!tl.valid || tl.lastStop > c.horizon || tl.blindChange(c.sure))
 		{
 			return null;
 		}
@@ -1121,7 +1169,7 @@ public final class Planner
 			return null;
 		}
 		Timeline tl0 = Timeline.natural(c.progress, c.m, first, c.now, c.checked);
-		if (!tl0.valid || tl0.lastStop > c.horizon)
+		if (!tl0.valid || tl0.lastStop > c.horizon || tl0.blindChange(c.sure))
 		{
 			return null;
 		}
@@ -1189,7 +1237,21 @@ public final class Planner
 		}
 
 		// The ways on: none, or one more trip decided after the check, each with every way out.
-		int afterTrip = trip.anchor == TripOption.Anchor.AT ? start + Timeline.ceil(trip.total) : -1;
+		// When the player is back at the boulder after the check trip: a fix decided on what it showed
+		// goes from there (a check on a stage change can end well past the usual lookahead).
+		int afterTrip;
+		switch (trip.anchor)
+		{
+			case AT:
+				afterTrip = start + Timeline.ceil(trip.total);
+				break;
+			case AFTER:
+				afterTrip = tl0.stageDone[trip.stage] + Timeline.ceil(trip.total);
+				break;
+			default:
+				afterTrip = -1;
+				break;
+		}
 		List<Plan> next = new ArrayList<>();
 		next.add(first);
 		for (TripOption o : c.m.trips)
@@ -1203,7 +1265,10 @@ public final class Planner
 				}
 				if (afterTrip >= 0)
 				{
-					starts.add(Math.max(decide + 1, afterTrip));
+					for (int k = 0; k < 3; k++)
+					{
+						starts.add(Math.max(decide + 1, afterTrip + 1) + 2 * k * c.s.step);
+					}
 				}
 				for (int t : starts)
 				{
@@ -1235,7 +1300,7 @@ public final class Planner
 			for (Plan v : variants)
 			{
 				Timeline tlv = v == q ? tlq : Timeline.natural(c.progress, c.m, v, c.now, c.checked);
-				if (!tlv.valid)
+				if (!tlv.valid || tlv.blindChange(c.sure))
 				{
 					continue;
 				}
@@ -1246,6 +1311,22 @@ public final class Planner
 					{
 						best[b] = o;
 					}
+				}
+			}
+		}
+
+		// Each branch's choice, re-scored with fixes before leaving: after the check the vents it saw
+		// are known, so a rescue no longer has to check first. Only the chosen way on is re-scored,
+		// so this costs one rescue search a branch (searching every way on took 10-13 s a plan).
+		for (int b = 0; b < best.length; b++)
+		{
+			if (best[b] != null)
+			{
+				Timeline tlb = Timeline.natural(c.progress, c.m, best[b].plan, c.now, c.checked);
+				Option o = closed(best[b].plan, tlb, c.atUpdates(tlb), members.get(b), c, decide, true);
+				if (better(o, best[b]))
+				{
+					best[b] = o;
 				}
 			}
 		}

@@ -31,4 +31,15 @@ public interface VolcanicMineMdpConfig extends Config
 	{
 		return true;
 	}
+
+	@ConfigItem(
+		keyName = "showDetails",
+		name = "Show plan details",
+		description = "Show the whole plan, the expected XP and when it would leave early, not just the next step",
+		position = 2
+	)
+	default boolean showDetails()
+	{
+		return false;
+	}
 }

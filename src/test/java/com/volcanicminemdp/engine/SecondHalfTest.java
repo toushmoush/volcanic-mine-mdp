@@ -51,7 +51,7 @@ public class SecondHalfTest
 		SecondHalf t = SecondHalf.of(PlayerModel.TRACE_2);
 		for (int[] at : new int[][]{{60, 90, 2}, {100, 135, 0}})
 		{
-			double[] now = SecondHalf.compute(PlayerModel.TRACE_2, Planner.Settings.DEFAULT, at[0], at[1], at[2]);
+			double[] now = SecondHalf.compute(PlayerModel.TRACE_2, SecondHalf.BUILD, at[0], at[1], at[2]);
 			assertArrayEquals("stale table at " + at[0] + "/" + at[1] + "/" + at[2] + ": run ./gradlew buildSecondHalf",
 				now, t.at(at[0], at[1], at[2]), 1e-3);
 		}

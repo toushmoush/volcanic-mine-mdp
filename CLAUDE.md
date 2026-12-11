@@ -196,8 +196,10 @@ recorded at 89 Mining with a dragon pickaxe.
     game messages, floating-boulder NPCs for finished stages) and steps it one tick behind, so
     everything seen on a tick is in. It re-plans at every stability update and whenever a vent is
     checked or a chamber changes, on its own thread with a copy of the filter (a plan is 1-2.5 s),
-    and the overlay shows the vents, the risk if nothing changes, the plan with times on the
-    game's own clock, and LEAVE NOW when that is best. Display only: it never acts in the game.
+    and the overlay shows the vents, the risk if nothing changes and the next step, or LEAVE NOW
+    when that is best; "Show plan details" adds the whole plan with times on the game's own clock,
+    the expected XP and the leave rule (the user found the full plan too much to read in play).
+    Trip names are shortened for it (`Advice.brief`). Display only: it never acts in the game.
     `LiveGameTest` feeds every recorded game through it line by line, as the plugin does, and must
     match the replay at every tick.
   - Not done: a game joined mid-way is not followed (the filter needs every update). The timer
@@ -302,7 +304,8 @@ recorded at 89 Mining with a dragon pickaxe.
     (The first planner version used 12-tick placeholder trips and predicted finishing the boulder,
     which made early flips look free; with real trip lengths that slack is gone.)
   - Value: in-game XP until leaving + 3.8 XP per point × the XP bonus × P(survive) × points when
-    out: held, mined, 50 per flip while any of the 6 remain, 50 per check of an unchecked vent.
+    out: held, mined, 50 per flip while any of the 6 remain, 50 per check of an unchecked vent;
+    plus 11 XP per tick out before 0:30 (XP per hour, below).
   - `Risk.draw` makes the runs once per belief and every plan is scored on them; 4,000 runs per
     plan, a few hundred plans, under a second on this machine.
   - Plans may not put a stop past the end of the current half: those are next half's decisions.
@@ -334,7 +337,27 @@ recorded at 89 Mining with a dragon pickaxe.
       and searching them there takes 10-13 s, so it is off). The early leaves that remain are
       mostly real: most of those runs would have gone below the floor.
     - Held out, game 2's rescue plan has 0.16% risk against the 0.1% limit (search optimism).
-    - Check plans' branches do not search rescues.
+    - A check plan's branches are re-scored with rescues (only the way on each branch chose, so
+      one rescue search a branch and no slower). After the check the vents are known, so a rescue
+      is a cheap fix, not a check: at 5:00 in game 2 the best check plan's early leaves fall from
+      10% to 3%. It still trails riding it out there (10,035 against 10,365, leaving early in 53%),
+      about the 3% the planner allows for its own optimism: a check-and-fix trip costs mining in
+      every run, leaving only in the bad ones. In game 4 the check plan is best (12,534, 2%).
+  - **Plans may not change a chamber blind** (the user: after 5:00 B cannot be fixed without
+    checking it first). A plan may change a chamber only if its vent was checked this half by
+    then, or the filter is at least 90% sure which side of 50 it is on (`Planner.SURE`); a block
+    and an unblock within one vent move, for flip points, leave it as it was and are allowed
+    (`Timeline.blindChange`). Before this, plans fixed A or flipped B an odd number of times with
+    the vent unknown, a 50/50 that also earned flip points.
+  - The trip menu has fixing C, and B and C, once known (from stages 3 and 4, game 6's legs), and a
+    check plan's fix can start as soon as the player is back from the check, however late that is.
+  - **XP per hour, not per game.** Leaving early starts the next game sooner, so each tick out
+    before 0:30 is worth the cycle's XP rate (`Settings.xpPerTickSaved`, 11: about 12,000 XP a
+    game over 950 ticks plus a minute between games, the user's estimate). Before it was added,
+    the advice at every update from 5:00 on in games 2, 4 and 6 was the same at 26 of 27 points
+    with or without it (game 6 at 5:00 dropped its rescue and left early in 60% of runs, not 47%).
+    At 5:00 in game 2 the check plan now trails riding it out by 8%, not 3%, leaving early in 8%.
+    Values shown are XP plus that time credit ("Worth from here" in the overlay).
   - **Checks are planned for what they reveal** (`Planner.checkThenDecide`). A check plan is a trip
     checking at least one unchecked vent, then one decision: runs (16,000 for these) are grouped
     by the readings in bins of 5, and each group gets its best way on (stay, one more trip, a way
@@ -363,7 +386,10 @@ recorded at 89 Mining with a dragon pickaxe.
     the stability it reached and the boulder progress and flips the plan has by then (points held
     at 5:00 are added on top, kept or lost with the run). The table is the planner's own best plan
     at 5:00 on a grid (stability 10–100 by 10, hits done 0–225 by 15, flips used 0–6 by 2; 640
-    entries, about 7 minutes), with every chamber open, interpolated between points. It lives in
+    entries), with every chamber open, interpolated between points. It is built in parallel with a
+    quarter of the planner's runs (`SecondHalf.BUILD`: 1,000 a plan, 4,000 a check plan), in about
+    70 s; an entry averages a whole second half, so it takes the noise. It is written beside the
+    old table and moved over it when complete, so a stopped build leaves the old one. It lives in
     `src/main/resources` and must be rebuilt (`./gradlew buildSecondHalf`) after changing the
     model, rules or planner; `SecondHalfTest` recomputes two entries and fails on a stale table.
     Second-half death risk is not added to first-half plans: the table's plans already keep it

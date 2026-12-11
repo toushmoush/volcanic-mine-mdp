@@ -108,6 +108,47 @@ final class Timeline
 
 	private final boolean[] checkedNow;
 
+	/**
+	 * Whether the plan changes a chamber whose vent the player cannot judge: not checked this half
+	 * by then, and not one the filter is sure about ({@code sure}). Flips that cancel out at once
+	 * (block, then unblock within {@link #BLIND_PAIR} ticks, as for flip points) leave the chamber
+	 * as it was and are fine; anything else is a blind change.
+	 */
+	boolean blindChange(boolean[] sure)
+	{
+		for (int v = 0; v < 3; v++)
+		{
+			if (sure[v])
+			{
+				continue;
+			}
+			List<Integer> blind = new ArrayList<>();
+			for (int[] t : toggles)
+			{
+				if (t[1] == v && !known(v, t[0]))
+				{
+					blind.add(t[0]);
+				}
+			}
+			blind.sort(null);
+			if (blind.size() % 2 != 0)
+			{
+				return true;
+			}
+			for (int i = 0; i < blind.size(); i += 2)
+			{
+				if (blind.get(i + 1) - blind.get(i) > BLIND_PAIR)
+				{
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	/** At most this long between a blind flip and the one that undoes it: one vent move. */
+	static final int BLIND_PAIR = MineRules.MOVE_PERIOD;
+
 	Timeline(Progress progress, PlayerModel m, Plan plan, int from, int leave, boolean[] checkedNow)
 	{
 		this.checkedNow = checkedNow.clone();

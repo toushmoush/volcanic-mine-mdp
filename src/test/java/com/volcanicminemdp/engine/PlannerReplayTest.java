@@ -63,19 +63,26 @@ public class PlannerReplayTest
 	}
 
 	/**
-	 * At the re-roll, with nothing checked and every chamber open, the best plan still plays on in
-	 * most runs: it leaves only when the updates say so. (The first planner, which fixed leave
-	 * times in advance, had to leave early in every run unless it checked first.)
+	 * At the re-roll, with nothing checked and every chamber open, checking B and C lets the game
+	 * run to the end: the best check plan leaves early in few runs (8%), since once seen they can
+	 * be fixed again cheaply. Not checking and leaving when the updates say so (53%) is worth more
+	 * here, by 8% counting the time an early exit saves for the next game, 3% without: the check
+	 * trip costs mining in every run, leaving only in the bad ones. (The first planner, which fixed leave times in advance,
+	 * had to leave early in every run unless it checked first.)
 	 */
 	@Test
-	public void playsOnAfterTheRerollUnlessTheUpdatesSayOtherwise() throws Exception
+	public void checkingAfterTheRerollRarelyLeavesEarly() throws Exception
 	{
 		RecordedGame g = RecordedGame.load("/20261211T023317Z.tsv");
 		Planner.Recommendation r = Planner.plan(at(g, 500), progress(g, 500), PlayerModel.TRACE_2, Planner.Settings.DEFAULT);
 		Planner.Option best = r.best();
-		assertTrue("best " + best, best.safe && best.early < 0.3);
+		Planner.Option check = r.ranked.stream().filter(o -> !o.branches.isEmpty()).findFirst().orElse(null);
+		assertTrue("best " + best, best.safe);
+		assertTrue("check " + check + " early " + check.early, check != null && check.safe && check.early < 0.1);
+		assertTrue("check " + check.value + " against " + best.value, check.value > 0.85 * best.value);
 		assertTrue("stay " + r.stay, r.stay.safe);
-		assertTrue(best.value > 2 * r.leaveNow.value);
+		// Leaving now is credited with the 450 ticks it saves for the next game, about 5,000 XP.
+		assertTrue(best.value + " against leaving now " + r.leaveNow.value, best.value > 1.3 * r.leaveNow.value);
 	}
 
 	/**

@@ -65,6 +65,17 @@ public final class PlayerModel
 			TripOption.Anchor.AT, 3, 25, 0, new TripOption.Kind[]{TripOption.Kind.TOGGLE}, new int[]{1}, new double[]{12}),
 		new TripOption("from stage 4: fix B and return (from game 6's legs)",
 			TripOption.Anchor.AT, 4, 6, 0, new TripOption.Kind[]{TripOption.Kind.TOGGLE}, new int[]{1}, new double[]{4}),
+		// Fixing C, or B and C, once known: the same legs as the rescue table (Planner.RESCUE).
+		new TripOption("from stage 3: fix C and return (from game 6's legs)",
+			TripOption.Anchor.AT, 3, 55, 0, new TripOption.Kind[]{TripOption.Kind.TOGGLE}, new int[]{2}, new double[]{41}),
+		new TripOption("from stage 3: fix B, fix C, return (from game 6's legs)",
+			TripOption.Anchor.AT, 3, 58, 0, new TripOption.Kind[]{TripOption.Kind.TOGGLE, TripOption.Kind.TOGGLE},
+			new int[]{1, 2}, new double[]{12, 41}),
+		new TripOption("from stage 4: fix C and return (from game 6's legs)",
+			TripOption.Anchor.AT, 4, 57, 0, new TripOption.Kind[]{TripOption.Kind.TOGGLE}, new int[]{2}, new double[]{36}),
+		new TripOption("from stage 4: fix B, fix C, return (from game 6's legs)",
+			TripOption.Anchor.AT, 4, 60, 0, new TripOption.Kind[]{TripOption.Kind.TOGGLE, TripOption.Kind.TOGGLE},
+			new int[]{1, 2}, new double[]{4, 36}),
 		// Game 6 from stage 4: north B (+27), north C (+43), a rock and B blocked (+61), C cleared
 		// (+91), chipping again at +112.
 		new TripOption("from stage 4: check B, check C, block B, unblock C, return (measured)",

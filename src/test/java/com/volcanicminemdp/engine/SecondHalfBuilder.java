@@ -25,7 +25,7 @@ public final class SecondHalfBuilder
 		long t0 = System.nanoTime();
 		try (PrintWriter w = new PrintWriter(Files.newBufferedWriter(partial, StandardCharsets.UTF_8)))
 		{
-			SecondHalf.build(PlayerModel.TRACE_2, Planner.Settings.DEFAULT, w,
+			SecondHalf.build(PlayerModel.TRACE_2, SecondHalf.BUILD, w,
 				line -> System.out.printf("%4.0f s  %s%n", (System.nanoTime() - t0) / 1e9, line));
 		}
 		Files.move(partial, out, StandardCopyOption.REPLACE_EXISTING);

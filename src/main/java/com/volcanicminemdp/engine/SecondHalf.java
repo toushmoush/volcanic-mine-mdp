@@ -138,6 +138,13 @@ final class SecondHalf
 		return new double[]{grid.length - 2, 1};
 	}
 
+	/**
+	 * The planner as the table is built with: a quarter of the runs it plans with in play, so a
+	 * rebuild takes about a minute and a half, not five. An entry averages a whole second half, so it
+	 * can stand more noise than a plan in play.
+	 */
+	static final Planner.Settings BUILD = Planner.Settings.DEFAULT.withRuns(1_000, 4_000);
+
 	/** The planner's best plan at 5:00 from one grid state, as {expected XP, expected points}. */
 	static double[] compute(PlayerModel m, Planner.Settings s, int stability, int hitsDone, int flipsUsed)
 	{

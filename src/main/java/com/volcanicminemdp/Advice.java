@@ -24,15 +24,18 @@ final class Advice
 	final String[] vents;
 	/** The recommended plan, a line per step. */
 	final List<String> steps;
+	/** The next thing to do, short. */
+	final String next;
 	final boolean leaveNow;
 	final double value;
 	final double early;
 	final double rescued;
 	final String leaveRule;
 
-	private Advice(int elapsed, int stability, double driftRisk, String[] vents, List<String> steps, boolean leaveNow,
-		double value, double early, double rescued, String leaveRule)
+	private Advice(int elapsed, int stability, double driftRisk, String[] vents, List<String> steps, String next,
+		boolean leaveNow, double value, double early, double rescued, String leaveRule)
 	{
+		this.next = next;
 		this.elapsed = elapsed;
 		this.stability = stability;
 		this.driftRisk = driftRisk;
@@ -65,12 +68,13 @@ final class Advice
 		List<String> steps = new ArrayList<>();
 		for (Plan.Choice c : best.plan.choices())
 		{
-			steps.add(c.start >= 0 ? c.option + ", go at " + clock(c.start) : c.option.toString());
+			steps.add(c.start >= 0 ? brief(c.option.toString()) + ", go at " + clock(c.start) : brief(c.option.toString()));
 		}
 		if (steps.isEmpty())
 		{
 			steps.add("keep mining");
 		}
+		String next = steps.get(0) + (best.branches.isEmpty() ? "" : ", then decide");
 		if (!best.branches.isEmpty())
 		{
 			steps.add("then, by what you see:");
@@ -80,11 +84,24 @@ final class Advice
 				steps.add("  " + d.get(i));
 			}
 		}
-		steps.add("out: " + best.plan.exit());
+		steps.add("out: " + brief(best.plan.exit().toString()));
 		boolean leaveNow = best == r.leaveNow;
 		String rule = best.rule == null || best.rule == Planner.LeaveRule.NEVER ? "" : best.rule.toString();
-		return new Advice(belief.elapsed(), belief.stability(), drift.below(settings.safetyFloor), vents, steps, leaveNow,
-			best.value, best.early, best.rescued, rule);
+		return new Advice(belief.elapsed(), belief.stability(), drift.below(settings.safetyFloor), vents, steps, next,
+			leaveNow, best.value, best.early, best.rescued, rule);
+	}
+
+	/**
+	 * A trip's name, short: without where its times came from, without "from stage k" (it starts
+	 * from the boulder, wherever that is), and "after stage k ... on the way" as "when stage k is
+	 * done: ...".
+	 */
+	static String brief(String trip)
+	{
+		String s = trip.replaceAll(" \\([^)]*\\)$", "");
+		s = s.replaceFirst("^from stage \\d: ", "");
+		s = s.replaceFirst("^after stage (\\d): (.*?)( on the way)?$", "when stage $1 is done: $2");
+		return s;
 	}
 
 	/** A game tick as the time left on the game's own timer (1000 ticks from the start), m:ss. */
