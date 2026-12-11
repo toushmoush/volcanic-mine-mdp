@@ -146,9 +146,23 @@ recorded at 89 Mining with a dragon pickaxe.
   - `FilterReplayTest` runs each game from the start with vents unknown until checked, prints how
     sharp the belief was before each check, and requires zero resets. With the first-update bonus,
     both games pass. Game 2 had C pinned exactly before its first check and B within 87–91.
-  - Not done: starting mid-game (needs T0 from the timer varbit), wiring into the plugin, risk.
-  - Next: risk (P(collapse), P(below threshold)) by simulating the filter's combinations forward,
-    then the planner.
+  - Done: `Risk.evaluate(belief, ChamberPlan, horizon, settings)`: runs the filter's
+    combinations forward under a plan of chamber changes and returns P(collapse), P(below any
+    threshold) and P(collapse by each tick). Future events branch stability paths that never
+    merge, so they are sampled, as is the belief when it holds more combinations than the budget
+    (20,000 runs, systematic resampling); otherwise every combination runs with its own weight.
+    The seed is fixed, so the same belief and plan always give the same number, and the planner
+    can compare plans on the same draws.
+  - The horizon stops at the end of the current half (the 5:00 update, or the last update):
+    after the re-roll, risk depends on checks and fixes not yet made, which is the planner's job.
+  - Forward event rate 9/78 per cycle tick with a move or update (both games). This is not the
+    filter's silent-event setting: ahead of time, an earthquake counts too.
+  - `RiskTest` checks against plain stepping (known vents, events everywhere, a planned fix) and
+    against brute force over thousands of combinations. `RiskReplayTest` prints what would have
+    shown after each update of both games: under 35 ms per evaluation, including the 1,030,301
+    combinations just after the re-roll.
+  - Not done: starting mid-game (needs T0 from the timer varbit), wiring into the plugin.
+  - Next: the planner.
 - A planner that evaluates a small set of candidate plans against the posterior, by expected XP/hr.
 - A trace recorder (off by default) that writes each game to a file, to confirm the model. Hub
   plugins must do file I/O through `net.runelite.client.util.Filepath`, never `java.io`.
