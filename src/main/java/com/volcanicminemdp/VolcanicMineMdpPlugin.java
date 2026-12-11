@@ -1,49 +1,288 @@
 package com.volcanicminemdp;
 
+import com.google.inject.Provides;
+import java.io.IOException;
+import java.nio.file.StandardOpenOption;
+import java.time.Instant;
+import java.util.concurrent.ScheduledExecutorService;
 import javax.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
+import net.runelite.api.Actor;
+import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
+import net.runelite.api.GameObject;
+import net.runelite.api.GameState;
+import net.runelite.api.NPC;
+import net.runelite.api.Player;
+import net.runelite.api.Skill;
+import net.runelite.api.coords.LocalPoint;
+import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.events.ChatMessage;
+import net.runelite.api.events.GameObjectDespawned;
+import net.runelite.api.events.GameObjectSpawned;
+import net.runelite.api.events.GameStateChanged;
+import net.runelite.api.events.GameTick;
+import net.runelite.api.events.HitsplatApplied;
+import net.runelite.api.events.NpcChanged;
+import net.runelite.api.events.NpcDespawned;
+import net.runelite.api.events.NpcSpawned;
+import net.runelite.api.events.StatChanged;
 import net.runelite.api.events.VarbitChanged;
 import net.runelite.api.gameval.VarbitID;
+import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
+import net.runelite.client.util.Filepath;
 
 @Slf4j
 @PluginDescriptor(
 	name = "Volcanic Mine Solo",
+	internalName = "volcanic-mine-mdp",
 	description = "Collapse risk and route advice for solo Volcanic Mine",
 	tags = {"volcanic", "mine", "vm", "mining", "fossil island"}
 )
 public class VolcanicMineMdpPlugin extends Plugin
 {
+	private static final int[] VARBITS = {
+		VarbitID.FOSSIL_MINE_PROGRESS_STATUS,
+		VarbitID.FOSSIL_MINE_TIME_REMAINING,
+		VarbitID.FOSSIL_MINE_NUMBERPLAYERS,
+		VarbitID.FOSSIL_MINE_STARTED_LATE,
+		VarbitID.FOSSIL_MINE_CURRENT_STABILITY,
+		VarbitID.FOSSIL_MINE_CHAMBER_STATUS,
+		VarbitID.FOSSIL_MINE_VENTA_STATUS,
+		VarbitID.FOSSIL_MINE_VENTB_STATUS,
+		VarbitID.FOSSIL_MINE_VENTC_STATUS,
+		VarbitID.FOSSIL_MINE_TEMP_PTS,
+	};
+
 	@Inject
 	private Client client;
 
-	@Override
-	protected void startUp()
+	@Inject
+	private VolcanicMineMdpConfig config;
+
+	@Inject
+	private ScheduledExecutorService executor;
+
+	/** The game being recorded, or null. Only touched on the client thread. */
+	private Trace trace;
+	private WorldPoint lastPosition;
+	private int lastAnimation;
+
+	@Provides
+	VolcanicMineMdpConfig provideConfig(ConfigManager configManager)
 	{
-		log.debug("Volcanic Mine Solo started");
+		return configManager.getConfig(VolcanicMineMdpConfig.class);
 	}
 
 	@Override
 	protected void shutDown()
 	{
-		log.debug("Volcanic Mine Solo stopped");
+		finishTrace("plugin stopped");
 	}
 
 	@Subscribe
 	public void onVarbitChanged(VarbitChanged event)
 	{
-		String name = varbitName(event.getVarbitId());
-		if (name != null)
+		int id = event.getVarbitId();
+		String name = varbitName(id);
+		if (name == null)
 		{
-			log.debug("tick {} {} = {}", client.getTickCount(), name, event.getValue());
+			return;
+		}
+
+		boolean phase = id == VarbitID.FOSSIL_MINE_PROGRESS_STATUS;
+		if (phase && event.getValue() != 0 && trace == null && config.recordTraces())
+		{
+			startTrace();
+		}
+		if (trace != null)
+		{
+			trace.add(client.getTickCount(), "var", name, event.getValue());
+		}
+		if (phase && event.getValue() == 0)
+		{
+			finishTrace("left");
 		}
 	}
 
-	// Value meanings below come from the community plugins and are unconfirmed here; the first
-	// dev-client run should check them with --debug or the Var Inspector.
+	@Subscribe
+	public void onGameTick(GameTick event)
+	{
+		Player player = client.getLocalPlayer();
+		if (trace == null || player == null)
+		{
+			return;
+		}
+
+		WorldPoint position = worldPoint(player.getLocalLocation());
+		if (position != null && !position.equals(lastPosition))
+		{
+			lastPosition = position;
+			trace.add(client.getTickCount(), "pos", position.getX(), position.getY(), position.getPlane());
+		}
+
+		int animation = player.getAnimation();
+		if (animation != lastAnimation)
+		{
+			lastAnimation = animation;
+			trace.add(client.getTickCount(), "anim", animation);
+		}
+	}
+
+	@Subscribe
+	public void onChatMessage(ChatMessage event)
+	{
+		// Game messages only: never record other players' chat.
+		ChatMessageType type = event.getType();
+		if (trace != null && (type == ChatMessageType.GAMEMESSAGE || type == ChatMessageType.SPAM
+			|| type == ChatMessageType.MESBOX || type == ChatMessageType.ENGINE))
+		{
+			trace.add(client.getTickCount(), "chat", type.name(), event.getMessage());
+		}
+	}
+
+	@Subscribe
+	public void onStatChanged(StatChanged event)
+	{
+		if (trace != null && event.getSkill() == Skill.MINING)
+		{
+			trace.add(client.getTickCount(), "xp", event.getXp());
+		}
+	}
+
+	@Subscribe
+	public void onHitsplatApplied(HitsplatApplied event)
+	{
+		Actor actor = event.getActor();
+		if (trace != null && actor != null && actor == client.getLocalPlayer())
+		{
+			trace.add(client.getTickCount(), "hit", event.getHitsplat().getAmount(),
+				event.getHitsplat().getHitsplatType());
+		}
+	}
+
+	@Subscribe
+	public void onNpcSpawned(NpcSpawned event)
+	{
+		recordNpc("npc+", event.getNpc());
+	}
+
+	@Subscribe
+	public void onNpcDespawned(NpcDespawned event)
+	{
+		recordNpc("npc-", event.getNpc());
+	}
+
+	@Subscribe
+	public void onNpcChanged(NpcChanged event)
+	{
+		if (trace != null)
+		{
+			trace.add(client.getTickCount(), "npc~", event.getNpc().getIndex(), event.getOld().getId(),
+				event.getNpc().getId());
+		}
+	}
+
+	@Subscribe
+	public void onGameObjectSpawned(GameObjectSpawned event)
+	{
+		recordObject("obj+", event.getGameObject());
+	}
+
+	@Subscribe
+	public void onGameObjectDespawned(GameObjectDespawned event)
+	{
+		recordObject("obj-", event.getGameObject());
+	}
+
+	@Subscribe
+	public void onGameStateChanged(GameStateChanged event)
+	{
+		GameState state = event.getGameState();
+		if (state == GameState.LOGIN_SCREEN || state == GameState.HOPPING)
+		{
+			finishTrace(state.name().toLowerCase());
+		}
+		else if (trace != null && state == GameState.LOADING)
+		{
+			trace.add(client.getTickCount(), "load");
+		}
+	}
+
+	private void startTrace()
+	{
+		trace = new Trace(Instant.now());
+		lastPosition = null;
+		lastAnimation = Integer.MIN_VALUE;
+		int tick = client.getTickCount();
+		trace.add(tick, "meta", "instanced", client.getTopLevelWorldView().isInstance());
+		for (int varbit : VARBITS)
+		{
+			trace.add(tick, "var0", varbitName(varbit), client.getVarbitValue(varbit));
+		}
+		log.debug("Started Volcanic Mine trace {}", trace.fileName());
+	}
+
+	private void finishTrace(String reason)
+	{
+		if (trace == null)
+		{
+			return;
+		}
+		trace.add(client.getTickCount(), "end", reason);
+		String fileName = trace.fileName();
+		String text = trace.text();
+		trace = null;
+		executor.execute(() -> saveTrace(fileName, text));
+	}
+
+	private void saveTrace(String fileName, String text)
+	{
+		try
+		{
+			Filepath dir = getPluginDirectory().joinSegment("traces");
+			dir.createDirectories();
+			dir.joinSegment(fileName).write(text, StandardOpenOption.CREATE_NEW);
+			log.debug("Saved Volcanic Mine trace {}", fileName);
+		}
+		catch (IOException e)
+		{
+			log.warn("Could not save Volcanic Mine trace {}", fileName, e);
+		}
+	}
+
+	private void recordNpc(String kind, NPC npc)
+	{
+		if (trace == null)
+		{
+			return;
+		}
+		WorldPoint p = worldPoint(npc.getLocalLocation());
+		trace.add(client.getTickCount(), kind, npc.getIndex(), npc.getId(),
+			p == null ? "" : p.getX(), p == null ? "" : p.getY(), p == null ? "" : p.getPlane());
+	}
+
+	private void recordObject(String kind, GameObject object)
+	{
+		// Objects spawned while a scene loads are the static scene; record only changes in play.
+		if (trace == null || client.getGameState() != GameState.LOGGED_IN)
+		{
+			return;
+		}
+		WorldPoint p = worldPoint(object.getLocalLocation());
+		trace.add(client.getTickCount(), kind, object.getId(),
+			p == null ? "" : p.getX(), p == null ? "" : p.getY(), p == null ? "" : p.getPlane());
+	}
+
+	/** Map instance coordinates back to the real map, so positions compare across games. */
+	private WorldPoint worldPoint(LocalPoint local)
+	{
+		return local == null ? null : WorldPoint.fromLocalInstance(client, local);
+	}
+
 	private static String varbitName(int varbitId)
 	{
 		switch (varbitId)
@@ -51,7 +290,7 @@ public class VolcanicMineMdpPlugin extends Plugin
 			case VarbitID.FOSSIL_MINE_TEMP_PTS:
 				return "points";
 			case VarbitID.FOSSIL_MINE_STARTED_LATE:
-				return "startedLate"; // not used by any existing plugin
+				return "startedLate"; // has not changed in any trace yet
 			case VarbitID.FOSSIL_MINE_CHAMBER_STATUS:
 				return "chamberStatus"; // blocked chambers: A=1, B=2, C=4
 			case VarbitID.FOSSIL_MINE_NUMBERPLAYERS:
@@ -65,9 +304,9 @@ public class VolcanicMineMdpPlugin extends Plugin
 			case VarbitID.FOSSIL_MINE_VENTC_STATUS:
 				return "ventC";
 			case VarbitID.FOSSIL_MINE_PROGRESS_STATUS:
-				return "progress";
+				return "phase"; // 1 lobby, 2 game, 3 after the 0:30 eruption, 0 outside
 			case VarbitID.FOSSIL_MINE_TIME_REMAINING:
-				return "timeRemaining";
+				return "timeRemaining"; // game ticks; the client sees it change every 6 ticks
 			default:
 				return null;
 		}
