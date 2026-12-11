@@ -1,0 +1,236 @@
+package com.volcanicminemdp.engine;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * One game as the client shows it, tick by tick: the vent filter and the player's progress, ready
+ * to plan from. Fed what the client sees (varbits, chips, finished stages, earthquakes), each with
+ * the client tick it was seen on, then told to {@link #advanceTo} a tick once everything for it is
+ * in. No client dependencies, so recorded games replay through it exactly as the plugin feeds it.
+ *
+ * <p>Only games followed from the start are tracked: the filter needs every stability update.
+ */
+public final class LiveGame
+{
+	/** Phase varbit values: in the game proper, and after the eruption. */
+	public static final int PHASE_GAME = 2;
+
+	private final VentFilter.Settings settings;
+	private final List<int[]> pending = new ArrayList<>(); // {tick, kind, value}
+	private static final int VENT_A = 0;
+	private static final int VENT_B = 1;
+	private static final int VENT_C = 2;
+	private static final int CHAMBERS = 3;
+	private static final int STABILITY = 4;
+	private static final int POINTS = 5;
+	private static final int CHIP = 6;
+	private static final int STAGE_DONE = 7;
+	private static final int QUAKE = 8;
+
+	private int t0 = -1;
+	private int lastTick = Integer.MIN_VALUE;
+	private VentFilter filter;
+	private int ventA = VentFilter.UNKNOWN;
+	private int ventB = VentFilter.UNKNOWN;
+	private int ventC = VentFilter.UNKNOWN;
+	private int chambers;
+	private int stability = MineRules.START_STABILITY;
+	private int points;
+	private int flips;
+	private int stage = 1;
+	private int hitsLeft = Rewards.STAGE_HITS[0];
+
+	public LiveGame(VentFilter.Settings settings)
+	{
+		this.settings = settings;
+	}
+
+	/** The game proper started on this tick (the phase varbit went to 2). */
+	public void started(int tick)
+	{
+		if (t0 < 0)
+		{
+			t0 = tick;
+			filter = VentFilter.atGameStart(settings);
+		}
+	}
+
+	public void vent(int tick, int which, int value)
+	{
+		pending.add(new int[]{tick, VENT_A + which, value == 127 ? VentFilter.UNKNOWN : value});
+	}
+
+	public void chambers(int tick, int value)
+	{
+		pending.add(new int[]{tick, CHAMBERS, value});
+	}
+
+	public void stability(int tick, int value)
+	{
+		pending.add(new int[]{tick, STABILITY, value});
+	}
+
+	public void points(int tick, int value)
+	{
+		pending.add(new int[]{tick, POINTS, value});
+	}
+
+	/** A chip or ore fragment mined from the boulder. */
+	public void chip(int tick)
+	{
+		pending.add(new int[]{tick, CHIP, 0});
+	}
+
+	/** A boulder stage was finished (the floating boulder appeared). */
+	public void stageDone(int tick)
+	{
+		pending.add(new int[]{tick, STAGE_DONE, 0});
+	}
+
+	public void earthquake(int tick)
+	{
+		pending.add(new int[]{tick, QUAKE, 0});
+	}
+
+	/**
+	 * Applies everything seen up to and including {@code tick}, stepping the filter through each
+	 * game tick. Values seen before the game started set the starting state.
+	 */
+	public void advanceTo(int tick)
+	{
+		if (lastTick == Integer.MIN_VALUE)
+		{
+			lastTick = pending.isEmpty() ? tick - 1 : Math.min(tick, pending.get(0)[0]) - 1;
+		}
+		for (int t = lastTick + 1; t <= tick; t++)
+		{
+			boolean quake = false;
+			for (int i = 0; i < pending.size(); )
+			{
+				int[] p = pending.get(i);
+				if (p[0] > t)
+				{
+					i++;
+					continue;
+				}
+				quake |= apply(t, p[1], p[2]);
+				pending.remove(i);
+			}
+			int e = elapsed(t);
+			if (filter != null && e >= 1 && e <= MineRules.ERUPTION_TICK && filter.elapsed() == e - 1)
+			{
+				filter.advance(chambers, quake, ventA, ventB, ventC, stability);
+			}
+		}
+		lastTick = Math.max(lastTick, tick);
+	}
+
+	private boolean apply(int t, int kind, int value)
+	{
+		switch (kind)
+		{
+			case VENT_A:
+				ventA = value;
+				break;
+			case VENT_B:
+				ventB = value;
+				break;
+			case VENT_C:
+				ventC = value;
+				break;
+			case CHAMBERS:
+				if (t0 >= 0 && t - t0 >= 1 && value != chambers)
+				{
+					flips++;
+				}
+				chambers = value;
+				break;
+			case STABILITY:
+				stability = value;
+				break;
+			case POINTS:
+				points = value;
+				break;
+			case CHIP:
+				hitsLeft = Math.max(0, hitsLeft - 1);
+				break;
+			case STAGE_DONE:
+				stage++;
+				hitsLeft = stage <= Rewards.STAGES ? Rewards.STAGE_HITS[stage - 1] : 0;
+				break;
+			case QUAKE:
+				return true;
+			default:
+				break;
+		}
+		return false;
+	}
+
+	/** Ticks since the game proper started, on client tick {@code tick}; negative before. */
+	private int elapsed(int tick)
+	{
+		return t0 < 0 ? -1 : tick - t0;
+	}
+
+	/** Whether the game proper is being followed. */
+	public boolean tracking()
+	{
+		return filter != null;
+	}
+
+	/** Ticks since the game started, as far as the filter has got; -1 if not tracking. */
+	public int elapsed()
+	{
+		return filter == null ? -1 : filter.elapsed();
+	}
+
+	public int stability()
+	{
+		return stability;
+	}
+
+	public int chambers()
+	{
+		return chambers;
+	}
+
+	public int stage()
+	{
+		return stage;
+	}
+
+	public int hitsLeft()
+	{
+		return hitsLeft;
+	}
+
+	/** The filter as it is now (the caller must not keep it across ticks; see {@link #snapshot}). */
+	public VentFilter filter()
+	{
+		return filter;
+	}
+
+	public Progress progress()
+	{
+		return new Progress(points, flips, chambers, stage, hitsLeft, 0);
+	}
+
+	/** What a planner on another thread needs: a copy of the filter and the progress now. */
+	public Snapshot snapshot()
+	{
+		return filter == null ? null : new Snapshot(filter.copy(), progress());
+	}
+
+	public static final class Snapshot
+	{
+		public final VentFilter belief;
+		public final Progress progress;
+
+		Snapshot(VentFilter belief, Progress progress)
+		{
+			this.belief = belief;
+			this.progress = progress;
+		}
+	}
+}

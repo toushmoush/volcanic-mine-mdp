@@ -20,4 +20,15 @@ public interface VolcanicMineMdpConfig extends Config
 	{
 		return false;
 	}
+
+	@ConfigItem(
+		keyName = "showAdvice",
+		name = "Show advice",
+		description = "Show the vent estimates, the collapse risk and the recommended plan during a game",
+		position = 1
+	)
+	default boolean showAdvice()
+	{
+		return true;
+	}
 }

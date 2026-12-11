@@ -98,6 +98,20 @@ public final class VentFilter
 		this.previousStability = stability;
 	}
 
+	/** An independent copy, to read on another thread while this one moves on. */
+	public VentFilter copy()
+	{
+		VentFilter f = new VentFilter(settings, elapsed, stability);
+		f.weights = weights.clone();
+		f.scratch = new double[weights.length];
+		System.arraycopy(low, 0, f.low, 0, 3);
+		System.arraycopy(high, 0, f.high, 0, 3);
+		f.previousStability = previousStability;
+		System.arraycopy(observed, 0, f.observed, 0, 3);
+		f.resets = resets;
+		return f;
+	}
+
 	/** The belief when the game starts: unchecked vents uniform over the start range. */
 	public static VentFilter atGameStart(Settings settings)
 	{

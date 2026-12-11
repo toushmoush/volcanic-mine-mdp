@@ -1,10 +1,16 @@
 package com.volcanicminemdp;
 
 import com.google.inject.Provides;
+import com.volcanicminemdp.engine.LiveGame;
+import com.volcanicminemdp.engine.MineRules;
+import com.volcanicminemdp.engine.VentFilter;
 import java.io.IOException;
 import java.nio.file.StandardOpenOption;
 import java.time.Instant;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.atomic.AtomicBoolean;
 import javax.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Actor;
@@ -32,11 +38,13 @@ import net.runelite.api.events.NpcSpawned;
 import net.runelite.api.events.StatChanged;
 import net.runelite.api.events.VarbitChanged;
 import net.runelite.api.gameval.InventoryID;
+import net.runelite.api.gameval.NpcID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
+import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.util.Filepath;
 
 @Slf4j
@@ -61,6 +69,16 @@ public class VolcanicMineMdpPlugin extends Plugin
 		VarbitID.FOSSIL_MINE_TEMP_PTS,
 	};
 
+	private static final int[] VENTS = {
+		VarbitID.FOSSIL_MINE_VENTA_STATUS, VarbitID.FOSSIL_MINE_VENTB_STATUS, VarbitID.FOSSIL_MINE_VENTC_STATUS,
+	};
+	private static final String EARTHQUAKE = "A sudden earthquake strikes the cavern!";
+	/** The boulder floating to its next stage, one per finished stage. */
+	private static final java.util.Set<Integer> FLOATING_BOULDERS = java.util.Collections.unmodifiableSet(
+		new java.util.HashSet<>(java.util.Arrays.asList(NpcID.FOSSIL_MINING_BOULDER_GIANT_FLOATING,
+			NpcID.FOSSIL_MINING_BOULDER_LARGE_FLOATING, NpcID.FOSSIL_MINING_BOULDER_MEDIUM_FLOATING,
+			NpcID.FOSSIL_MINING_BOULDER_SMALL_FLOATING, NpcID.FOSSIL_MINING_BOULDER_TINY_FLOATING)));
+
 	@Inject
 	private Client client;
 
@@ -69,6 +87,24 @@ public class VolcanicMineMdpPlugin extends Plugin
 
 	@Inject
 	private ScheduledExecutorService executor;
+
+	@Inject
+	private OverlayManager overlayManager;
+
+	@Inject
+	private VolcanicMineMdpOverlay overlay;
+
+	/** The game being followed, or null. Only touched on the client thread. */
+	private LiveGame live;
+	/** The latest advice, written by the planning thread and read by the overlay. */
+	private volatile Advice advice;
+	/** Plans one at a time, off the client thread (a plan takes a second or two). */
+	private ExecutorService planner;
+	private final AtomicBoolean planning = new AtomicBoolean();
+	/** Whether something worth re-planning for happened since the last plan. */
+	private boolean replan;
+	private int plannedChambers = -1;
+	private final boolean[] plannedChecked = new boolean[3];
 
 	/** The game being recorded, or null. Only touched on the client thread. */
 	private Trace trace;
@@ -82,9 +118,47 @@ public class VolcanicMineMdpPlugin extends Plugin
 	}
 
 	@Override
+	protected void startUp()
+	{
+		planner = Executors.newSingleThreadExecutor(r ->
+		{
+			Thread t = new Thread(r, "volcanic-mine-planner");
+			t.setDaemon(true);
+			return t;
+		});
+		overlayManager.add(overlay);
+	}
+
+	@Override
 	protected void shutDown()
 	{
+		overlayManager.remove(overlay);
+		planner.shutdownNow();
+		live = null;
+		advice = null;
 		finishTrace("plugin stopped");
+	}
+
+	/** Whether the player is in a Volcanic Mine game or its lobby. */
+	boolean inGame()
+	{
+		return client.getVarbitValue(VarbitID.FOSSIL_MINE_PROGRESS_STATUS) != 0;
+	}
+
+	/** Whether this game has been followed from the start, so advice can be given. */
+	boolean tracking()
+	{
+		return live != null && live.tracking();
+	}
+
+	Advice advice()
+	{
+		return advice;
+	}
+
+	boolean planning()
+	{
+		return planning.get();
 	}
 
 	@Subscribe
@@ -110,11 +184,127 @@ public class VolcanicMineMdpPlugin extends Plugin
 		{
 			finishTrace("left");
 		}
+		follow(id, event.getValue());
+	}
+
+	/** Feeds the game being followed; starts following in the lobby or as the game starts. */
+	private void follow(int id, int value)
+	{
+		int tick = client.getTickCount();
+		if (id == VarbitID.FOSSIL_MINE_PROGRESS_STATUS)
+		{
+			if (value == 0)
+			{
+				live = null;
+				advice = null;
+				return;
+			}
+			if (live == null && (value == 1 || value == LiveGame.PHASE_GAME))
+			{
+				live = new LiveGame(VentFilter.Settings.DEFAULT);
+				advice = null;
+				replan = false;
+				plannedChambers = -1;
+				java.util.Arrays.fill(plannedChecked, false);
+				for (int v = 0; v < 3; v++)
+				{
+					live.vent(tick, v, client.getVarbitValue(VENTS[v]));
+				}
+				live.chambers(tick, client.getVarbitValue(VarbitID.FOSSIL_MINE_CHAMBER_STATUS));
+				live.stability(tick, client.getVarbitValue(VarbitID.FOSSIL_MINE_CURRENT_STABILITY));
+				live.points(tick, client.getVarbitValue(VarbitID.FOSSIL_MINE_TEMP_PTS));
+			}
+			if (value == LiveGame.PHASE_GAME)
+			{
+				live.started(tick);
+			}
+			return;
+		}
+		if (live == null)
+		{
+			return;
+		}
+		switch (id)
+		{
+			case VarbitID.FOSSIL_MINE_VENTA_STATUS:
+				live.vent(tick, 0, value);
+				break;
+			case VarbitID.FOSSIL_MINE_VENTB_STATUS:
+				live.vent(tick, 1, value);
+				break;
+			case VarbitID.FOSSIL_MINE_VENTC_STATUS:
+				live.vent(tick, 2, value);
+				break;
+			case VarbitID.FOSSIL_MINE_CHAMBER_STATUS:
+				live.chambers(tick, value);
+				break;
+			case VarbitID.FOSSIL_MINE_CURRENT_STABILITY:
+				live.stability(tick, value);
+				break;
+			case VarbitID.FOSSIL_MINE_TEMP_PTS:
+				live.points(tick, value);
+				break;
+			default:
+				break;
+		}
+	}
+
+	/** Re-plans at each stability update, and when a vent is checked or a chamber changes. */
+	private void maybePlan()
+	{
+		if (!tracking() || !config.showAdvice())
+		{
+			return;
+		}
+		int e = live.elapsed();
+		if (e < 1 || e > MineRules.LAST_UPDATE_TICK)
+		{
+			return;
+		}
+		boolean changed = live.chambers() != plannedChambers;
+		for (int v = 0; v < 3; v++)
+		{
+			changed |= live.filter().checked(v) != plannedChecked[v];
+		}
+		replan |= changed || MineRules.isUpdateTick(e) || advice == null;
+		if (!replan || !planning.compareAndSet(false, true))
+		{
+			return;
+		}
+		replan = false;
+		plannedChambers = live.chambers();
+		for (int v = 0; v < 3; v++)
+		{
+			plannedChecked[v] = live.filter().checked(v);
+		}
+		LiveGame.Snapshot snapshot = live.snapshot();
+		int chambers = live.chambers();
+		planner.execute(() ->
+		{
+			try
+			{
+				advice = Advice.work(snapshot, chambers);
+			}
+			catch (RuntimeException ex)
+			{
+				log.warn("Volcanic Mine planning failed", ex);
+			}
+			finally
+			{
+				planning.set(false);
+			}
+		});
 	}
 
 	@Subscribe
 	public void onGameTick(GameTick event)
 	{
+		if (live != null)
+		{
+			// Everything seen on the previous tick is in; this tick's may still be arriving.
+			live.advanceTo(client.getTickCount() - 1);
+			maybePlan();
+		}
 		Player player = client.getLocalPlayer();
 		if (trace == null || player == null)
 		{
@@ -141,6 +331,18 @@ public class VolcanicMineMdpPlugin extends Plugin
 	{
 		// Game messages only: never record other players' chat.
 		ChatMessageType type = event.getType();
+		if (live != null && (type == ChatMessageType.GAMEMESSAGE || type == ChatMessageType.SPAM))
+		{
+			String message = event.getMessage();
+			if (message.contains(EARTHQUAKE))
+			{
+				live.earthquake(client.getTickCount());
+			}
+			if (message.startsWith("You chip off a part of the boulder") || message.startsWith("You mine out one"))
+			{
+				live.chip(client.getTickCount());
+			}
+		}
 		if (trace != null && (type == ChatMessageType.GAMEMESSAGE || type == ChatMessageType.SPAM
 			|| type == ChatMessageType.MESBOX || type == ChatMessageType.ENGINE))
 		{
@@ -173,6 +375,10 @@ public class VolcanicMineMdpPlugin extends Plugin
 	public void onNpcSpawned(NpcSpawned event)
 	{
 		recordNpc("npc+", event.getNpc());
+		if (live != null && FLOATING_BOULDERS.contains(event.getNpc().getId()))
+		{
+			live.stageDone(client.getTickCount());
+		}
 	}
 
 	@Subscribe

@@ -191,7 +191,17 @@ recorded at 89 Mining with a dragon pickaxe.
     against brute force over thousands of combinations. `RiskReplayTest` prints what would have
     shown after each update of both games: under 35 ms per evaluation, including the 1,030,301
     combinations just after the re-roll.
-  - Not done: starting mid-game (needs T0 from the timer varbit), wiring into the plugin.
+  - Done: in game (`LiveGame`, `Advice`, `VolcanicMineMdpOverlay`). The plugin feeds `LiveGame`
+    what the client shows (vent, chamber, stability and points varbits, chips and earthquakes from
+    game messages, floating-boulder NPCs for finished stages) and steps it one tick behind, so
+    everything seen on a tick is in. It re-plans at every stability update and whenever a vent is
+    checked or a chamber changes, on its own thread with a copy of the filter (a plan is 1-2.5 s),
+    and the overlay shows the vents, the risk if nothing changes, the plan with times on the
+    game's own clock, and LEAVE NOW when that is best. Display only: it never acts in the game.
+    `LiveGameTest` feeds every recorded game through it line by line, as the plugin does, and must
+    match the replay at every tick.
+  - Not done: a game joined mid-way is not followed (the filter needs every update). The timer
+    varbit gives T0 (time remaining + elapsed = 1000 ticks, exact when it changes).
   - Done: `Planner.plan(belief, Progress, PlayerModel, settings)`. Receding horizon: it scores
     plans for the rest of the game (stay, or one or two trips from the player's trip menu, plus
     how to leave), recommends the best, and re-plans as the game moves on.
@@ -370,7 +380,7 @@ recorded at 89 Mining with a dragon pickaxe.
        legs between landmarks (a fixed table, not one that learns as the user plays).
     4. Rescue timings for stages 1, 2 and 5 are borrowed from stages 3 and 4, and a rescue fixes
        perfectly, judged on the vents when it is set off.
-    5. Nothing is shown in game yet: the plugin only records.
+    5. The in-game advice has not been checked in play yet.
 - A planner that evaluates a small set of candidate plans against the posterior, by expected XP.
 - A trace recorder (off by default) that writes each game to a file, to confirm the model. Hub
   plugins must do file I/O through `net.runelite.client.util.Filepath`, never `java.io`.
