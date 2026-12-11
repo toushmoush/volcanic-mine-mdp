@@ -216,6 +216,36 @@ recorded at 89 Mining with a dragon pickaxe.
       and trips out from the boulder wait until the player has reached it.
     - In the lobby the overlay said "Joined mid-game"; it now waits for the game to start, and
       says so only for a game already under way when the plugin started.
+  - **A fix after a check is made only if needed** (from game 9, `traces/20261211T190012Z.tsv`:
+    the opening said "check A, fix A" before A was seen). A trip's last change to a chamber whose
+    vent it has just checked, unknown before, was scored as made whatever the check showed, right
+    in about half the runs. It is now made per run only if it drives the vent towards 50, judged
+    on the run's vent at the fix (`ChamberPlan.ifNeeded`, in `Risk.paths` and `Risk.rescue`), and
+    runs that skip it lose its flip points. Earlier changes of that chamber in the trip (flips
+    for points) are made either way. The player decides at the vent from the reading, without
+    waiting for the advice to update.
+    - The user: a fix for a vent just off 50 costs more time than it is worth. A fix is left out
+      when the vent reads 40-60 (`ChamberPlan.NEAR_HALF` = 10), and a run that leaves one out
+      gets its time back: the trip's length less the menu's same trip without the fix
+      (`PlayerModel.fixSaving`; 20-30 ticks at the start), credited as that much more of its
+      last mining. At the start and at 5:00 over six games, bands of 3 to 15 are within a few
+      dozen XP of each other; the user chose 40-60, as less to read and decide at the vent.
+    - Wording (`Advice.ifNeeded`): the chamber's status is known when the trip starts (and
+      followed through the plan's own changes), so such a fix names its one action: a blocked
+      chamber's vent rises, so "unblock A if over 60"; an open one's falls, "block A if under 40".
+      Plain changes name their action too ("fix B" in the menu reads "block B"), marked "(for
+      points)" when, with the vent seen and the trip's time known, it would drive the vent away
+      from 50 then (projected at 1-2 a move; in game 8 at 4:00 B sat frozen at 59, so blocking it
+      was 50 points for nothing).
+  - **Checking after 5:00 against relying on updates** (the user used to skip the checks to get
+    nearer a boulder clear). At 5:00 in six full games, best check plan against best plan without
+    checks: games 4, 7, 8, 9 (stage 3 nearly done, so B and C are checked on the 3→4 float) check
+    by about 900-1,100 XP; games 2 and 6 (30+ hits of stage 3 left, stability 63-66, so the check
+    is mid-stage) ride by 300-900. Without checks the plan leaves 170-180 ticks early in 53-60% of
+    games, and in 71-81% of those staying would have gone below 10.
+  - Gap: on the opening walk, the plan without a start trip still mines from now, as if the
+    player were at the boulder, so it competes with start trips on easy terms (the advice can
+    alternate between them for a few updates once A is seen).
   - `./gradlew replayAdvice -Ptrace=traces/<file>.tsv` plays a trace through `LiveGame` and
     `Advice` and prints what the overlay would have shown at each update (`-Psteps` for plans).
   - Not done: a game joined mid-way is not followed (the filter needs every update). The timer
@@ -224,8 +254,13 @@ recorded at 89 Mining with a dragon pickaxe.
     plans for the rest of the game (stay, or one or two trips from the player's trip menu, plus
     how to leave), recommends the best, and re-plans as the game moves on.
   - **Death is a hard limit, not a cost.** Dying loses the points (most of a game's XP) and the
-    character, so a plan may stay only while P(stability below a safety floor of 10, by the time
-    the player is out) is at most 0.1%. The floor is a margin for what the model does not know.
+    character, so a plan may stay only while P(stability below a safety floor of 5, by the time
+    the player is out) is at most 1%. The floor is a margin for what the model does not know.
+    - Until game 9 it was 0.1% below 10. The user asked for a bolder rule: a plan that is too
+      bold shows itself in a collapse, one that is too careful never does. At 5:00 in six games:
+      0.1% below 10, 12,546 XP on average; 1% below 5, 12,644, collapsing in 0.19% of runs; 2%
+      below 1, 12,708, 0.73%. Little moves because most early exits are real: the runs would
+      have fallen. Games 2 and 6 still leave early in about half their runs.
   - **Every plan leaves by a rule, not a time** (`Planner.LeaveRule`). One bad update cannot
     always be escaped before the next one, and a slow fall that is about to turn need not end the
     game (the user), so the rule reads the update history: at each update the player is not
@@ -233,7 +268,7 @@ recorded at 89 Mining with a dragon pickaxe.
     stayed, starting from the latest change and moving on by how much it just moved (the
     "trend"; stability's change shifts by about 2 per vent per update), clamped to −25..+23. Leave
     if the projected low is within a margin of the floor. Each plan gets the boldest margin, with
-    or without the trend, that keeps it within the 0.1% limit, found by bisection on its runs.
+    or without the trend, that keeps it within the limit, found by bisection on its runs.
     Plans that are safe without leaving never leave. The change before the re-roll is not carried
     into the first update after it. (The first version gave each plan a fixed leave-by time, as
     if the player would ignore every update to come; that forced early exits in most runs.)

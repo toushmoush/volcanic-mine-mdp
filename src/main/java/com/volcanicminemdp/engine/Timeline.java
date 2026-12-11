@@ -290,7 +290,7 @@ final class Timeline
 			int earned = 0;
 			if (s[1] == TripOption.Kind.TOGGLE.ordinal())
 			{
-				toggles.add(new int[]{s[0], s[2]});
+				toggles.add(new int[]{s[0], s[2], 0, flipsLeft > 0 ? 1 : 0, s[4]});
 				if (flipsLeft > 0)
 				{
 					flipsLeft--;
@@ -318,23 +318,28 @@ final class Timeline
 		}
 		this.bonusPoints = total;
 		this.exitBonus = fromExit;
+		markFixesIfNeeded();
 		this.valid = ok;
 	}
 
-	private static void schedule(List<int[]> stops, TripOption o, int leftAt)
+	private void schedule(List<int[]> stops, TripOption o, int leftAt)
 	{
 		schedule(stops, o, leftAt, Integer.MIN_VALUE);
 	}
 
-	/** As above, leaving out stops at or before {@code past}: already made. */
-	private static void schedule(List<int[]> stops, TripOption o, int leftAt, int past)
+	/**
+	 * As above, leaving out stops at or before {@code past}: already made. Each stop is {tick,
+	 * kind, target, exit mark, ticks saved if it is a fix left out}.
+	 */
+	private void schedule(List<int[]> stops, TripOption o, int leftAt, int past)
 	{
 		for (int i = 0; i < o.stops(); i++)
 		{
 			int t = leftAt + ceil(o.offsets[i]);
 			if (t > past)
 			{
-				stops.add(new int[]{t, o.kinds[i].ordinal(), o.targets[i], 0});
+				int saving = o.kinds[i] == TripOption.Kind.TOGGLE ? (int) Math.round(m.fixSaving(o, i)) : 0;
+				stops.add(new int[]{t, o.kinds[i].ordinal(), o.targets[i], 0, saving});
 			}
 		}
 	}
@@ -344,7 +349,12 @@ final class Timeline
 		return (int) Math.ceil(ticks - 1e-9);
 	}
 
-	/** The chamber status over time; toggles sharing a tick become one change. */
+	/**
+	 * The chamber status over time; toggles sharing a tick become one change. A chamber's last
+	 * change in a half, after the plan itself has checked that vent (unknown when it was made), is
+	 * a fix made only if needed: the player has just seen which way it should go. Changes before it
+	 * (flips for points) are made either way.
+	 */
 	ChamberPlan chamberPlan(int chambers)
 	{
 		ChamberPlan p = ChamberPlan.constant(chambers);
@@ -358,7 +368,68 @@ final class Timeline
 				p = p.then(tick, c);
 			}
 		}
+		for (int[] t : toggles)
+		{
+			if (t[2] != 0)
+			{
+				p = p.ifNeeded(t[0], 1 << t[1]);
+			}
+		}
 		return p;
+	}
+
+	/**
+	 * The ticks run {@code skipped} (a mask over the fixes made only if needed, in order) saves by
+	 * {@code t} on the fixes it left out.
+	 */
+	int savedBy(int skipped, int t)
+	{
+		int saved = 0;
+		int k = 0;
+		for (int[] x : toggles)
+		{
+			if (x[2] != 0)
+			{
+				saved += (skipped >>> k & 1) != 0 && x[0] <= t ? x[4] : 0;
+				k++;
+			}
+		}
+		return saved;
+	}
+
+	/** Fixes made only if needed by the end of tick {@code t} that would earn flip points. */
+	int paidFixesIfNeededBy(int t)
+	{
+		int n = 0;
+		for (int[] x : toggles)
+		{
+			n += x[2] != 0 && x[3] != 0 && x[0] <= t ? 1 : 0;
+		}
+		return n;
+	}
+
+	/** Marks each toggle that is a fix made only if needed (see {@link #chamberPlan}). */
+	private void markFixesIfNeeded()
+	{
+		for (int i = 0; i < toggles.size(); i++)
+		{
+			int[] t = toggles.get(i);
+			int v = t[1];
+			int half = t[0] >= MineRules.REROLL_TICK ? MineRules.REROLL_TICK : 0;
+			boolean knownBefore = from >= half && checkedNow[v];
+			boolean seenByPlan = false;
+			for (int[] c : checks)
+			{
+				seenByPlan |= c[1] == v && c[0] >= half && c[0] <= t[0];
+			}
+			boolean last = true;
+			for (int j = i + 1; j < toggles.size(); j++)
+			{
+				int[] u = toggles.get(j);
+				last &= !(u[1] == v && (u[0] >= MineRules.REROLL_TICK) == (t[0] >= MineRules.REROLL_TICK));
+			}
+			t[2] = !knownBefore && seenByPlan && last ? 1 : 0;
+		}
 	}
 
 }

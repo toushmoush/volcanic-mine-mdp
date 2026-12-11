@@ -121,7 +121,7 @@ public final class Planner
 
 	public static final class Settings
 	{
-		public static final Settings DEFAULT = new Settings(150, 10, 0.001, 10, 11,
+		public static final Settings DEFAULT = new Settings(150, 10, 0.01, 5, 11,
 			new Risk.Settings(Risk.Settings.DEFAULT.eventProbability, 4_000, 1),
 			new Risk.Settings(Risk.Settings.DEFAULT.eventProbability, 16_000, 1));
 
@@ -648,7 +648,7 @@ public final class Planner
 			StringBuilder key = new StringBuilder();
 			for (int[] t : tl.toggles)
 			{
-				key.append(t[0]).append(':').append(t[1]).append(' ');
+				key.append(t[0]).append(':').append(t[1]).append(t[2] != 0 ? "?" : "").append(' ');
 			}
 			return cache.computeIfAbsent(key.toString(),
 				k -> Risk.paths(runs, tl.chamberPlan(progress.chambers), horizon, s.safetyFloor, updates, false));
@@ -709,6 +709,8 @@ public final class Planner
 		private final Ctx c;
 		private final double[] cumXp;
 		private final double[] cumPoints;
+		/** Points from mining alone, for the mining a left-out fix gives back. */
+		private final double[] cumMined;
 		/** The ticks the rule may leave at, ascending, before the natural leave. */
 		private final int[] decide;
 		/** {@code projected[trend][k][j]}: the rule's projection at decision k for member j, less the floor. */
@@ -739,10 +741,12 @@ public final class Planner
 			flipsAtReroll = c.progress.flipsUsed + tl.togglesBy(MineRules.REROLL_TICK);
 			cumXp = new double[last + 1];
 			cumPoints = new double[last + 1];
+			cumMined = new double[last + 1];
 			for (int t = c.now + 1; t <= last; t++)
 			{
 				cumXp[t] = cumXp[t - 1] + tl.xp[t];
 				cumPoints[t] = cumPoints[t - 1] + tl.points[t] + tl.bonus[t];
+				cumMined[t] = cumMined[t - 1] + tl.points[t];
 			}
 
 			List<Integer> at = new ArrayList<>();
@@ -951,10 +955,12 @@ public final class Planner
 			int belowAt = saved != null ? saved.below : paths.below[r];
 			boolean dead = belowAt <= out;
 			boolean gone = collapsedAt <= out;
-			double xp = cumXp[Math.max(c.now, mined(Math.min(leave, collapsedAt), saved))];
+			int minedTo = Math.max(c.now, mined(Math.min(leave, collapsedAt), saved));
+			double xp = cumXp[minedTo] + back(cumXp, r, minedTo);
 			boolean fixed = saved != null && leave >= saved.fixedBy;
 			double points = c.progress.points + cumPoints[mined(leave, saved)] + tl.exitBonus
-				+ (fixed ? Rewards.FLIP_POINTS * saved.flips : 0);
+				+ (fixed ? Rewards.FLIP_POINTS * saved.flips : 0) - Rewards.FLIP_POINTS * unneeded(r, leave)
+				+ back(cumMined, r, mined(leave, saved));
 			double rate = Rewards.XP_PER_POINT * c.m.xpMultiplier;
 			e.value += w * (xp + (gone ? 0 : rate * points) + timeSaved(gone ? Math.min(out, collapsedAt) : out));
 			e.points += w * points;
@@ -972,6 +978,27 @@ public final class Planner
 			return c.s.xpPerTickSaved * Math.max(0, MineRules.ERUPTION_TICK - out);
 		}
 
+		/** Flips the plan counted on that run {@code r} did not make by {@code t}: fixes it did not need. */
+		private int unneeded(int r, int t)
+		{
+			return paths.skipped == null ? 0 : Math.min(Integer.bitCount(paths.skipped[r]), tl.paidFixesIfNeededBy(t));
+		}
+
+		/**
+		 * The mining run {@code r} gets back by tick {@code t} from fixes it left out: everything after
+		 * them happens that much sooner, so by {@code t} it has mined about what the plan mines in its
+		 * last ticks before {@code t} once more.
+		 */
+		private double back(double[] cum, int r, int t)
+		{
+			if (paths.skipped == null || paths.skipped[r] == 0)
+			{
+				return 0;
+			}
+			int g = tl.savedBy(paths.skipped[r], t);
+			return g == 0 ? 0 : cum[t] - cum[Math.max(c.now, t - g)];
+		}
+
 		/**
 		 * A run still in at 5:00: the first half as planned, then the second half's value from the
 		 * table (time saved included, as the table's plans are scored the same way).
@@ -984,12 +1011,14 @@ public final class Planner
 			boolean dead = belowAt <= t;
 			boolean gone = collapsedAt <= t;
 			int done = mined(t, saved);
-			double xp = cumXp[Math.max(c.now, mined(Math.min(t, collapsedAt), saved))];
-			double held = c.progress.points + cumPoints[done] + (saved != null ? Rewards.FLIP_POINTS * saved.flips : 0);
+			int minedTo = Math.max(c.now, mined(Math.min(t, collapsedAt), saved));
+			double xp = cumXp[minedTo] + back(cumXp, r, minedTo);
+			double held = c.progress.points + cumPoints[done] + (saved != null ? Rewards.FLIP_POINTS * saved.flips : 0)
+				- Rewards.FLIP_POINTS * unneeded(r, t) + back(cumMined, r, done);
 			double rate = Rewards.XP_PER_POINT * c.m.xpMultiplier;
 			int seen = saved != null ? saved.stability[carryAt] : paths.observedStability[carryAt][r];
 			double hits = saved != null ? SecondHalf.hitsDone(tl.stageAt(done), tl.hitsLeft[done]) : hitsAtReroll;
-			int flips = flipsAtReroll + (saved != null ? saved.flips : 0);
+			int flips = flipsAtReroll + (saved != null ? saved.flips : 0) - unneeded(r, t);
 			double[] after = gone ? new double[2] : c.second.at(seen, hits, flips);
 			e.value += w * (xp + (gone ? 0 : rate * held + after[0]));
 			e.points += w * (held + after[1]);

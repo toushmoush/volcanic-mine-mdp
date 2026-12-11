@@ -362,9 +362,13 @@ public final class Risk
 		 * (at most 100; a byte, since plans' runs are kept at every update).
 		 */
 		final byte[][] observedStability;
+		/** For each run, the plan's fixes-if-needed it did not need; null if the plan has none. */
+		final int[] skipped;
 
-		private Paths(Runs runs, int[] below, int[] collapse, int[] lowest, int[][] observed, byte[][] observedStability)
+		private Paths(Runs runs, int[] below, int[] collapse, int[] lowest, int[][] observed, byte[][] observedStability,
+			int[] skipped)
 		{
+			this.skipped = skipped;
 			this.runs = runs;
 			this.below = below;
 			this.collapse = collapse;
@@ -439,8 +443,10 @@ public final class Risk
 		int[] lowestOf = new int[size];
 		int[][] observed = keepVents ? new int[observeTicks.length][size] : null;
 		byte[][] observedStability = new byte[observeTicks.length][size];
+		int[] skipped = plan.hasFixesIfNeeded() ? new int[size] : null;
 		for (int r = 0; r < size; r++)
 		{
+			ChamberPlan.Run own = skipped != null ? plan.run() : null;
 			int packed = runs.vents[r];
 			long bits = runs.events[r];
 			int a = Simulator.ventA(packed);
@@ -458,9 +464,10 @@ public final class Risk
 					observe(observed, observedStability, o++, r, a << 16 | b << 8 | c, s);
 				}
 				boolean event = eventIndex[i] >= 0 && (bits >>> eventIndex[i] & 1) != 0;
+				int status = own != null ? own.at(ticks[i], chambers[i], a, b, c) : chambers[i];
 				if (move[i] && !event)
 				{
-					int moved = Simulator.moveVents(a, b, c, chambers[i]);
+					int moved = Simulator.moveVents(a, b, c, status);
 					a = Simulator.ventA(moved);
 					b = Simulator.ventB(moved);
 					c = Simulator.ventC(moved);
@@ -487,8 +494,12 @@ public final class Risk
 			belowTick[r] = below;
 			collapseTick[r] = collapsed;
 			lowestOf[r] = min;
+			if (own != null)
+			{
+				skipped[r] = own.skipped;
+			}
 		}
-		return new Paths(runs, belowTick, collapseTick, lowestOf, observed, observedStability);
+		return new Paths(runs, belowTick, collapseTick, lowestOf, observed, observedStability, skipped);
 	}
 
 	/**
@@ -516,6 +527,7 @@ public final class Risk
 		int wantC = 0;
 		int fixB = Integer.MAX_VALUE;
 		int fixC = Integer.MAX_VALUE;
+		ChamberPlan.Run own = plan.run();
 		int e = 0;
 		int o = 0;
 		for (int t = start + 1; t <= horizon && collapsed == Paths.NEVER; t++)
@@ -529,16 +541,16 @@ public final class Risk
 			{
 				stability[o++] = clamp(s);
 			}
+			int chambers = own.at(t, plan.at(t), a, b, c);
 			if (mask < 0 && t > from)
 			{
-				int planned = plan.at(t);
+				int planned = chambers;
 				wantB = towardHalf(MineRules.CHAMBER_B, b, planned);
 				wantC = towardHalf(MineRules.CHAMBER_C, c, planned);
 				mask = (wantB != (planned & MineRules.CHAMBER_B) ? 1 : 0) | (wantC != (planned & MineRules.CHAMBER_C) ? 2 : 0);
 				fixB = (mask & 1) != 0 ? from + timing[mask][1] : Integer.MAX_VALUE;
 				fixC = (mask & 2) != 0 ? from + timing[mask][2] : Integer.MAX_VALUE;
 			}
-			int chambers = plan.at(t);
 			if (t >= fixB)
 			{
 				chambers = chambers & ~MineRules.CHAMBER_B | wantB;

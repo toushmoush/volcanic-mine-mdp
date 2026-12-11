@@ -151,6 +151,48 @@ public final class PlayerModel
 	final double fragmentXp;
 	final double xpMultiplier;
 	final List<TripOption> trips;
+	private final java.util.Map<TripOption, double[]> fixSavings = new java.util.concurrent.ConcurrentHashMap<>();
+
+	/**
+	 * The ticks saved by leaving out stop {@code i} of trip {@code o} (a fix), from the menu's same
+	 * trip without it ("check A, fix A, check B" against "check A and B"); 0 if there is none.
+	 */
+	double fixSaving(TripOption o, int i)
+	{
+		return fixSavings.computeIfAbsent(o, x ->
+		{
+			double[] out = new double[x.stops()];
+			for (int k = 0; k < x.stops(); k++)
+			{
+				for (TripOption p : trips)
+				{
+					if (p.anchor == x.anchor && p.stage == x.stage && p.stops() == x.stops() - 1 && p.total < x.total
+						&& sameWithout(x, k, p))
+					{
+						out[k] = Math.max(out[k], x.total - p.total);
+					}
+				}
+			}
+			return out;
+		})[i];
+	}
+
+	private static boolean sameWithout(TripOption x, int k, TripOption p)
+	{
+		for (int i = 0, j = 0; i < x.stops(); i++)
+		{
+			if (i == k)
+			{
+				continue;
+			}
+			if (x.kinds[i] != p.kinds[j] || x.targets[i] != p.targets[j])
+			{
+				return false;
+			}
+			j++;
+		}
+		return true;
+	}
 	/** Ticks out by the plain exit from each stage (index 1-5), or null: every exit's own total. */
 	private final double[] plainExit;
 	/** Ticks from each stage's boulder to stage 5's, where exits that check vents start. */
