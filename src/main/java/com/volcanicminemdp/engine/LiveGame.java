@@ -83,10 +83,25 @@ public final class LiveGame
 	}
 
 	/** A boulder stage was finished (the floating boulder appeared). */
-	public void stageDone(int tick)
+	/**
+	 * Stage {@code finished} (1-5) is done: its floating boulder was seen. The same boulder can be
+	 * seen again (it leaves the scene when the player walks off and spawns again when they come
+	 * back), so this names the stage rather than counting sightings.
+	 */
+	public void stageDone(int tick, int finished)
 	{
-		pending.add(new int[]{tick, STAGE_DONE, 0});
+		pending.add(new int[]{tick, STAGE_DONE, finished});
 	}
+
+	/** The stage a floating boulder NPC marks as done (7808 for stage 1 ... 7816 for 5), else 0. */
+	public static int stageFinishedBy(int npcId)
+	{
+		return npcId >= FIRST_FLOATING && npcId <= FIRST_FLOATING + 8 && (npcId - FIRST_FLOATING) % 2 == 0
+			? (npcId - FIRST_FLOATING) / 2 + 1 : 0;
+	}
+
+	/** {@code NpcID.FOSSIL_MINING_BOULDER_GIANT_FLOATING}: stage 1 done; the next four, two apart. */
+	private static final int FIRST_FLOATING = 7808;
 
 	public void earthquake(int tick)
 	{
@@ -156,8 +171,11 @@ public final class LiveGame
 				hitsLeft = Math.max(0, hitsLeft - 1);
 				break;
 			case STAGE_DONE:
-				stage++;
-				hitsLeft = stage <= Rewards.STAGES ? Rewards.STAGE_HITS[stage - 1] : 0;
+				if (value >= stage)
+				{
+					stage = value + 1;
+					hitsLeft = stage <= Rewards.STAGES ? Rewards.STAGE_HITS[stage - 1] : 0;
+				}
 				break;
 			case QUAKE:
 				return true;

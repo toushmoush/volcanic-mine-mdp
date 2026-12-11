@@ -74,10 +74,16 @@ public class VolcanicMineMdpPlugin extends Plugin
 	};
 	private static final String EARTHQUAKE = "A sudden earthquake strikes the cavern!";
 	/** The boulder floating to its next stage, one per finished stage. */
-	private static final java.util.Set<Integer> FLOATING_BOULDERS = java.util.Collections.unmodifiableSet(
-		new java.util.HashSet<>(java.util.Arrays.asList(NpcID.FOSSIL_MINING_BOULDER_GIANT_FLOATING,
-			NpcID.FOSSIL_MINING_BOULDER_LARGE_FLOATING, NpcID.FOSSIL_MINING_BOULDER_MEDIUM_FLOATING,
-			NpcID.FOSSIL_MINING_BOULDER_SMALL_FLOATING, NpcID.FOSSIL_MINING_BOULDER_TINY_FLOATING)));
+	/**
+	 * The stage each floating boulder marks as done. The same boulder can spawn twice (it leaves
+	 * the scene when the player walks off), so stages are named by it, not counted.
+	 */
+	private static final java.util.Map<Integer, Integer> FLOATING_BOULDERS = java.util.Map.of(
+		NpcID.FOSSIL_MINING_BOULDER_GIANT_FLOATING, 1,
+		NpcID.FOSSIL_MINING_BOULDER_LARGE_FLOATING, 2,
+		NpcID.FOSSIL_MINING_BOULDER_MEDIUM_FLOATING, 3,
+		NpcID.FOSSIL_MINING_BOULDER_SMALL_FLOATING, 4,
+		NpcID.FOSSIL_MINING_BOULDER_TINY_FLOATING, 5);
 
 	@Inject
 	private Client client;
@@ -143,6 +149,12 @@ public class VolcanicMineMdpPlugin extends Plugin
 	boolean inGame()
 	{
 		return client.getVarbitValue(VarbitID.FOSSIL_MINE_PROGRESS_STATUS) != 0;
+	}
+
+	/** In the lobby, or the game just started: followed, but nothing to advise on yet. */
+	boolean waiting()
+	{
+		return live != null && !live.tracking();
 	}
 
 	/** Whether this game has been followed from the start, so advice can be given. */
@@ -375,9 +387,10 @@ public class VolcanicMineMdpPlugin extends Plugin
 	public void onNpcSpawned(NpcSpawned event)
 	{
 		recordNpc("npc+", event.getNpc());
-		if (live != null && FLOATING_BOULDERS.contains(event.getNpc().getId()))
+		Integer finished = FLOATING_BOULDERS.get(event.getNpc().getId());
+		if (live != null && finished != null)
 		{
-			live.stageDone(client.getTickCount());
+			live.stageDone(client.getTickCount(), finished);
 		}
 	}
 

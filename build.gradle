@@ -80,3 +80,11 @@ tasks.register('buildSecondHalf', JavaExec) {
 	maxHeapSize = '6g'
 	args "${projectDir}/src/main/resources/com/volcanicminemdp/engine/second-half-trace2.tsv"
 }
+
+// What the overlay would have shown through a recorded game: ./gradlew replayAdvice -Ptrace=traces/<file>.tsv
+tasks.register('replayAdvice', JavaExec) {
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'com.volcanicminemdp.AdviceReplay'
+	maxHeapSize = '2g'
+	args project.findProperty('trace') ?: '', project.hasProperty('steps') ? 'steps' : ''
+}

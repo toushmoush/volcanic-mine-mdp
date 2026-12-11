@@ -166,10 +166,14 @@ final class Timeline
 		Plan.Choice start = plan.find(TripOption.Anchor.START, 0);
 		if (start != null)
 		{
-			ok &= from == 0;
-			busy += ceil(start.option.extra());
-			tripBusy = ceil(start.option.extra());
-			schedule(stops, start.option, from);
+			// Timed from the game start: from a later tick, the player is partway along it, its
+			// stops so far are behind them (and seen), and mining starts when it ends. At the start
+			// this is the trip's extra over walking straight to the boulder.
+			int until = ceil(start.option.total) - Math.max(from, ceil(start.option.direct));
+			ok &= from == 0 || until > 0;
+			busy += Math.max(0, until);
+			tripBusy = Math.max(0, until);
+			schedule(stops, start.option, 0, from);
 		}
 		List<Plan.Choice> at = new ArrayList<>();
 		for (Plan.Choice c : plan.choices())
@@ -319,9 +323,19 @@ final class Timeline
 
 	private static void schedule(List<int[]> stops, TripOption o, int leftAt)
 	{
+		schedule(stops, o, leftAt, Integer.MIN_VALUE);
+	}
+
+	/** As above, leaving out stops at or before {@code past}: already made. */
+	private static void schedule(List<int[]> stops, TripOption o, int leftAt, int past)
+	{
 		for (int i = 0; i < o.stops(); i++)
 		{
-			stops.add(new int[]{leftAt + ceil(o.offsets[i]), o.kinds[i].ordinal(), o.targets[i], 0});
+			int t = leftAt + ceil(o.offsets[i]);
+			if (t > past)
+			{
+				stops.add(new int[]{t, o.kinds[i].ordinal(), o.targets[i], 0});
+			}
 		}
 	}
 

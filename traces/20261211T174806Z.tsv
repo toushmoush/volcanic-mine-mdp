@@ -1,0 +1,2884 @@
+#volcanic-mine-mdp trace	format 2
+#started	2026-12-11T17:48:06.285027500Z
+23	meta	instanced	false
+23	meta	mining	89	89
+23	meta	pickaxe	inventory	11920	Dragon pickaxe
+23	var0	phase	1
+23	var0	timeRemaining	50
+23	var0	playerCount	0
+23	var0	startedLate	0
+23	var0	stability	0
+23	var0	chamberStatus	0
+23	var0	ventA	0
+23	var0	ventB	0
+23	var0	ventC	0
+23	var0	points	0
+23	var	phase	1
+23	var	stability	50
+23	load
+23	npc-	32283	7776	8187	16382	3
+23	npc-	32282	5664	8184	16382	3
+23	npc-	32278	5664	8190	16380	3
+23	npc-	32281	5664	8187	16378	3
+23	pos	3808	10193	3
+23	anim	-1
+24	var	timeRemaining	49
+24	var	playerCount	1
+24	var	ventA	127
+24	var	ventB	127
+24	var	ventC	127
+27	pos	3808	10192	3
+28	pos	3808	10191	3
+29	var	timeRemaining	44
+29	pos	3808	10190	3
+30	pos	3808	10189	3
+32	pos	3808	10188	3
+33	pos	3808	10187	3
+34	pos	3808	10186	3
+35	var	timeRemaining	38
+35	pos	3808	10185	3
+36	pos	3808	10184	3
+37	pos	3808	10183	3
+38	pos	3808	10182	3
+39	pos	3808	10181	3
+40	pos	3808	10180	3
+41	var	timeRemaining	32
+41	pos	3808	10179	3
+42	pos	3808	10178	3
+43	pos	3808	10177	3
+44	pos	3808	10176	3
+45	pos	3808	10175	3
+46	pos	3808	10174	3
+47	var	timeRemaining	26
+47	pos	3808	10173	3
+48	pos	3808	10172	3
+49	pos	3808	10171	3
+50	pos	3808	10170	3
+51	pos	3808	10169	3
+52	pos	3808	10168	3
+53	var	timeRemaining	20
+53	pos	3807	10167	3
+54	pos	3806	10166	3
+55	pos	3805	10165	3
+56	pos	3805	10164	3
+57	pos	3805	10163	3
+58	pos	3804	10162	3
+59	var	timeRemaining	14
+59	pos	3803	10161	3
+65	var	timeRemaining	8
+71	var	timeRemaining	2
+74	chat	GAMEMESSAGE	The volcano awakens! You can now access the area below...
+74	var	chamberStatus	7
+74	var	phase	2
+75	anim	828
+76	load
+76	pos	3803	10158	1
+76	anim	-1
+77	var	timeRemaining	997
+79	pos	3801	10156	1
+80	pos	3799	10155	1
+81	pos	3798	10155	1
+82	var	points	1
+82	obj-	30997	3794	10155	1
+82	obj+	30998	3794	10155	1
+82	pos	3796	10155	1
+82	anim	7738
+83	var	timeRemaining	991
+84	var	points	2
+84	chat	GAMEMESSAGE	Your vessel has enough water for 70 more throws.
+84	obj-	30997	3793	10155	1
+84	obj+	30998	3793	10155	1
+84	pos	3795	10155	1
+86	var	points	3
+86	obj-	30997	3792	10155	1
+86	obj+	30998	3792	10155	1
+86	pos	3794	10155	1
+88	var	points	4
+88	obj-	30997	3791	10155	1
+88	obj+	30998	3791	10155	1
+89	var	timeRemaining	985
+90	var	points	5
+90	obj-	30997	3790	10155	1
+90	obj+	30998	3790	10155	1
+90	pos	3793	10155	1
+92	var	points	6
+92	obj-	30997	3789	10155	1
+92	obj+	30998	3789	10155	1
+94	pos	3792	10155	1
+94	anim	-1
+95	var	timeRemaining	979
+95	pos	3791	10155	1
+96	pos	3788	10155	1
+97	pos	3787	10158	1
+98	chat	GAMEMESSAGE	You take the large rock.
+98	obj-	31045	3784	10158	1
+98	obj+	31046	3784	10158	1
+98	pos	3785	10158	1
+98	anim	832
+99	var	stability	72
+100	anim	-1
+101	var	timeRemaining	973
+101	pos	3787	10157	1
+102	pos	3787	10155	1
+103	var	points	7
+103	chat	GAMEMESSAGE	Your vessel has enough water for 65 more throws.
+103	obj-	30997	3787	10152	1
+103	obj+	30998	3787	10152	1
+103	pos	3787	10154	1
+103	anim	7738
+105	var	points	8
+105	obj-	30997	3787	10151	1
+105	obj+	30998	3787	10151	1
+105	obj-	30997	3804	10124	1
+105	obj+	31034	3808	10128	1
+105	pos	3787	10153	1
+107	var	points	9
+107	var	timeRemaining	967
+107	obj-	30997	3787	10150	1
+107	obj+	30998	3787	10150	1
+109	var	points	10
+109	obj-	30997	3787	10149	1
+109	obj+	30998	3787	10149	1
+109	pos	3787	10152	1
+111	anim	-1
+112	pos	3787	10150	1
+113	var	timeRemaining	961
+113	pos	3787	10147	1
+114	pos	3787	10144	1
+115	npc+	37364	7817	3791	10141	1
+115	pos	3786	10142	1
+116	var	points	60
+116	chat	MESBOX	You peer into the vent, and judging by the consistency, Vent A is <col=ff0000><col=ff0000>49%</col> filled with gas. 50% would be the most stable for the mine.
+116	pos	3784	10140	1
+117	var	ventA	49
+117	pos	3783	10139	1
+118	pos	3784	10139	1
+119	var	timeRemaining	955
+119	pos	3784	10137	1
+120	pos	3784	10135	1
+121	pos	3785	10133	1
+122	obj-	31046	3784	10158	1
+122	obj+	31045	3784	10158	1
+122	pos	3785	10131	1
+123	hit	0	12
+123	pos	3785	10130	1
+124	var	stability	93
+124	var	ventA	50
+124	pos	3785	10128	1
+125	var	timeRemaining	949
+125	pos	3785	10126	1
+126	pos	3785	10123	1
+127	pos	3786	10122	1
+128	pos	3788	10122	1
+129	xp	5173263	89	92
+129	pos	3790	10122	1
+130	pos	3792	10122	1
+131	var	timeRemaining	943
+131	pos	3794	10122	1
+132	pos	3796	10122	1
+133	pos	3798	10122	1
+134	var	ventA	51
+134	pos	3800	10122	1
+135	load
+135	obj-	30997	3794	10155	1
+135	obj+	30998	3794	10155	1
+135	obj-	30997	3793	10155	1
+135	obj+	30998	3793	10155	1
+135	obj-	30997	3792	10155	1
+135	obj+	30998	3792	10155	1
+135	obj-	30997	3791	10155	1
+135	obj+	30998	3791	10155	1
+135	obj-	30997	3790	10155	1
+135	obj+	30998	3790	10155	1
+135	obj-	30997	3789	10155	1
+135	obj+	30998	3789	10155	1
+135	obj-	30997	3787	10152	1
+135	obj+	30998	3787	10152	1
+135	obj-	30997	3787	10151	1
+135	obj+	30998	3787	10151	1
+135	obj-	30997	3804	10124	1
+135	obj+	31034	3808	10128	1
+135	obj-	30997	3787	10150	1
+135	obj+	30998	3787	10150	1
+135	obj-	30997	3787	10149	1
+135	obj+	30998	3787	10149	1
+135	pos	3802	10122	1
+136	var	points	110
+136	chat	MESBOX	You peer into the vent, and judging by the consistency, Vent B is <col=ff0000><col=ff0000>44%</col> filled with gas. 50% would be the most stable for the mine.
+136	pos	3803	10121	1
+137	var	timeRemaining	937
+137	var	ventB	44
+137	pos	3805	10119	1
+138	obj-	30998	3787	10151	1
+138	obj+	30998	3787	10151	1
+138	obj-	30998	3787	10150	1
+138	obj+	30998	3787	10150	1
+138	obj-	30998	3787	10149	1
+138	obj+	30998	3787	10149	1
+138	pos	3806	10118	1
+139	pos	3806	10120	1
+140	pos	3806	10121	1
+141	pos	3806	10123	1
+142	chat	SPAM	You swing your pick at the rock.
+142	anim	7139
+143	var	timeRemaining	931
+144	var	ventA	52
+144	chat	SPAM	You chip off a part of the boulder.
+144	var	points	111
+144	xp	5173268	89	92
+147	chat	SPAM	You chip off a part of the boulder.
+147	var	points	112
+147	xp	5173273	89	92
+149	var	timeRemaining	925
+149	var	stability	100
+153	chat	SPAM	You chip off a part of the boulder.
+153	var	points	113
+153	xp	5173278	89	92
+154	var	ventA	53
+155	var	timeRemaining	919
+156	chat	SPAM	You chip off a part of the boulder.
+156	var	points	114
+156	xp	5173283	89	92
+159	chat	SPAM	You chip off a part of the boulder.
+159	var	points	115
+159	xp	5173288	89	92
+161	var	timeRemaining	913
+162	chat	SPAM	You chip off a part of the boulder.
+162	var	points	116
+162	xp	5173293	89	92
+164	var	ventA	54
+165	chat	SPAM	You chip off a part of the boulder.
+165	var	points	117
+165	xp	5173298	89	92
+167	var	timeRemaining	907
+168	chat	SPAM	You mine out one Coal fragment.
+168	var	points	142
+168	xp	5173329	89	92
+171	chat	SPAM	You chip off a part of the boulder.
+171	var	points	143
+171	xp	5173334	89	92
+173	var	timeRemaining	901
+174	var	ventA	55
+174	chat	SPAM	You chip off a part of the boulder.
+174	var	points	144
+174	xp	5173339	89	92
+177	chat	SPAM	You chip off a part of the boulder.
+177	var	points	145
+177	npc-	37364	7817	3791	10141	1
+177	xp	5173344	89	92
+179	var	timeRemaining	895
+179	obj-	30998	3787	10151	1
+179	obj+	30999	3787	10151	1
+180	chat	SPAM	You chip off a part of the boulder.
+180	var	points	146
+180	xp	5173350	89	92
+181	obj-	30998	3787	10150	1
+181	obj+	30999	3787	10150	1
+182	chat	SPAM	You chip off a part of the boulder.
+182	var	points	147
+182	xp	5173355	89	92
+183	obj-	30998	3787	10149	1
+183	obj+	30999	3787	10149	1
+184	var	ventA	56
+185	var	timeRemaining	889
+185	chat	SPAM	You chip off a part of the boulder.
+185	var	points	148
+185	npc+	38418	7817	3811	10136	1
+185	xp	5173360	89	92
+188	chat	SPAM	You chip off a part of the boulder.
+188	var	points	149
+188	xp	5173365	89	92
+191	var	timeRemaining	883
+191	chat	SPAM	You chip off a part of the boulder.
+191	var	points	150
+191	xp	5173370	89	92
+194	var	ventA	57
+194	chat	SPAM	You chip off a part of the boulder.
+194	var	points	151
+194	xp	5173375	89	92
+197	var	timeRemaining	877
+197	chat	SPAM	You chip off a part of the boulder.
+197	var	points	152
+197	xp	5173380	89	92
+200	chat	SPAM	You chip off a part of the boulder.
+200	var	points	153
+200	xp	5173385	89	92
+202	chat	SPAM	You chip off a part of the boulder.
+202	var	points	154
+202	xp	5173390	89	92
+203	var	timeRemaining	871
+204	var	ventA	58
+205	chat	SPAM	You chip off a part of the boulder.
+205	var	points	155
+205	xp	5173395	89	92
+208	chat	SPAM	You chip off a part of the boulder.
+208	var	points	156
+208	xp	5173401	89	92
+209	var	timeRemaining	865
+211	chat	SPAM	You chip off a part of the boulder.
+211	var	points	157
+211	xp	5173406	89	92
+214	var	ventA	59
+214	chat	SPAM	You chip off a part of the boulder.
+214	var	points	158
+214	xp	5173411	89	92
+215	var	timeRemaining	859
+217	chat	SPAM	You chip off a part of the boulder.
+217	var	points	159
+217	xp	5173416	89	92
+218	hit	16	16
+220	chat	SPAM	You chip off a part of the boulder.
+220	var	points	160
+220	xp	5173421	89	92
+221	var	timeRemaining	853
+222	xp	5173421	89	91
+223	chat	SPAM	You chip off a part of the boulder.
+223	var	points	161
+223	xp	5173426	89	91
+224	var	ventA	60
+226	chat	SPAM	You chip off a part of the boulder.
+226	var	points	162
+226	xp	5173431	89	91
+227	var	timeRemaining	847
+229	chat	SPAM	You chip off a part of the boulder.
+229	var	points	163
+229	xp	5173436	89	91
+231	chat	SPAM	You chip off a part of the boulder.
+231	var	points	164
+231	xp	5173441	89	91
+233	var	timeRemaining	841
+234	var	ventA	62
+234	var	ventB	45
+236	chat	SPAM	You chip off a part of the boulder.
+236	var	points	165
+236	xp	5173446	89	91
+239	var	timeRemaining	835
+239	chat	SPAM	You chip off a part of the boulder.
+239	var	points	166
+239	xp	5173452	89	91
+241	npc-	38418	7817	3811	10136	1
+242	chat	SPAM	You chip off a part of the boulder.
+242	var	points	167
+242	xp	5173457	89	91
+244	var	ventA	64
+244	var	ventB	46
+244	obj-	30999	3787	10151	1
+244	obj+	31000	3787	10151	1
+245	var	timeRemaining	829
+245	chat	SPAM	You chip off a part of the boulder.
+245	var	points	168
+245	xp	5173462	89	91
+246	obj-	30999	3787	10150	1
+246	obj+	31000	3787	10150	1
+248	chat	SPAM	You chip off a part of the boulder.
+248	var	points	169
+248	xp	5173467	89	91
+248	obj-	30999	3787	10149	1
+248	obj+	31000	3787	10149	1
+251	var	timeRemaining	823
+251	chat	SPAM	You chip off a part of the boulder.
+251	var	points	170
+251	xp	5173472	89	91
+254	var	ventA	66
+254	var	ventB	47
+254	obj-	31000	3787	10151	1
+254	obj+	30997	3787	10151	1
+256	chat	SPAM	You chip off a part of the boulder.
+256	var	points	171
+256	xp	5173477	89	91
+256	obj-	31000	3787	10150	1
+256	obj+	30997	3787	10150	1
+257	var	timeRemaining	817
+258	obj-	31000	3787	10149	1
+258	obj+	30997	3787	10149	1
+259	chat	SPAM	You chip off a part of the boulder.
+259	var	points	172
+259	xp	5173482	89	91
+262	chat	SPAM	You chip off a part of the boulder.
+262	var	points	173
+262	xp	5173487	89	91
+263	var	timeRemaining	811
+264	var	ventA	68
+264	var	ventB	48
+265	chat	SPAM	You chip off a part of the boulder.
+265	var	points	174
+265	xp	5173492	89	91
+268	chat	SPAM	You chip off a part of the boulder.
+268	var	points	175
+268	npc+	39466	7807	3808	10128	1
+268	xp	5173497	89	91
+268	obj-	31034	3808	10128	1
+268	obj+	30997	3804	10124	1
+268	obj-	30997	3804	10128	1
+268	obj+	30997	3804	10128	1
+268	obj-	30997	3804	10129	1
+268	obj+	30997	3804	10129	1
+268	obj-	30997	3804	10130	1
+268	obj+	30997	3804	10130	1
+268	obj-	30997	3804	10131	1
+268	obj+	30997	3804	10131	1
+268	obj-	30997	3805	10128	1
+268	obj+	30997	3805	10128	1
+268	obj-	30997	3805	10129	1
+268	obj+	30997	3805	10129	1
+268	obj-	30997	3805	10130	1
+268	obj+	30997	3805	10130	1
+268	obj-	30997	3805	10131	1
+268	obj+	30997	3805	10131	1
+268	obj-	30997	3806	10128	1
+268	obj+	30997	3806	10128	1
+268	obj-	30997	3806	10129	1
+268	obj+	30997	3806	10129	1
+268	obj-	30997	3806	10130	1
+268	obj+	30997	3806	10130	1
+268	obj-	30997	3806	10131	1
+268	obj+	30997	3806	10131	1
+268	obj-	30997	3807	10128	1
+268	obj+	30997	3807	10128	1
+268	obj-	30997	3807	10129	1
+268	obj+	30997	3807	10129	1
+268	obj-	30997	3807	10130	1
+268	obj+	30997	3807	10130	1
+268	obj-	30997	3807	10131	1
+268	obj+	30997	3807	10131	1
+268	obj-	30997	3808	10128	1
+268	obj+	30997	3808	10128	1
+268	obj-	30997	3808	10129	1
+268	obj+	30997	3808	10129	1
+268	obj-	30997	3808	10130	1
+268	obj+	30997	3808	10130	1
+268	obj-	30997	3808	10131	1
+268	obj+	30997	3808	10131	1
+268	obj-	30997	3809	10128	1
+268	obj+	30997	3809	10128	1
+268	obj-	30997	3809	10129	1
+268	obj+	30997	3809	10129	1
+268	obj-	30997	3809	10130	1
+268	obj+	30997	3809	10130	1
+268	obj-	30997	3809	10131	1
+268	obj+	30997	3809	10131	1
+268	obj-	30997	3810	10128	1
+268	obj+	30997	3810	10128	1
+268	obj-	30997	3810	10129	1
+268	obj+	30997	3810	10129	1
+268	obj-	30997	3810	10130	1
+268	obj+	30997	3810	10130	1
+268	obj-	30997	3810	10131	1
+268	obj+	30997	3810	10131	1
+268	obj-	30997	3811	10128	1
+268	obj+	30997	3811	10128	1
+268	obj-	30997	3811	10129	1
+268	obj+	30997	3811	10129	1
+268	obj-	30997	3811	10130	1
+268	obj+	30997	3811	10130	1
+268	obj-	30997	3811	10131	1
+268	obj+	30997	3811	10131	1
+268	obj-	30997	3804	10125	1
+268	obj+	30997	3804	10125	1
+268	obj-	30997	3804	10126	1
+268	obj+	30997	3804	10126	1
+268	obj-	30997	3804	10127	1
+268	obj+	30997	3804	10127	1
+268	obj-	30997	3805	10124	1
+268	obj+	30997	3805	10124	1
+268	obj-	30997	3805	10125	1
+268	obj+	30997	3805	10125	1
+268	obj-	30997	3805	10126	1
+268	obj+	30997	3805	10126	1
+268	obj-	30997	3805	10127	1
+268	obj+	30997	3805	10127	1
+268	obj-	30997	3806	10124	1
+268	obj+	30997	3806	10124	1
+268	obj-	30997	3806	10125	1
+268	obj+	30997	3806	10125	1
+268	obj-	30997	3806	10126	1
+268	obj+	30997	3806	10126	1
+268	obj-	30997	3806	10127	1
+268	obj+	30997	3806	10127	1
+268	obj-	30997	3807	10124	1
+268	obj+	30997	3807	10124	1
+268	obj-	30997	3807	10125	1
+268	obj+	30997	3807	10125	1
+268	obj-	30997	3807	10126	1
+268	obj+	30997	3807	10126	1
+268	obj-	30997	3807	10127	1
+268	obj+	30997	3807	10127	1
+268	obj-	30997	3808	10124	1
+268	obj+	30997	3808	10124	1
+268	obj-	30997	3808	10125	1
+268	obj+	30997	3808	10125	1
+268	obj-	30997	3808	10126	1
+268	obj+	30997	3808	10126	1
+268	obj-	30997	3808	10127	1
+268	obj+	30997	3808	10127	1
+268	obj-	30997	3809	10124	1
+268	obj+	30997	3809	10124	1
+268	obj-	30997	3809	10125	1
+268	obj+	30997	3809	10125	1
+268	obj-	30997	3809	10126	1
+268	obj+	30997	3809	10126	1
+268	obj-	30997	3809	10127	1
+268	obj+	30997	3809	10127	1
+268	obj-	30997	3810	10124	1
+268	obj+	30997	3810	10124	1
+268	obj-	30997	3810	10125	1
+268	obj+	30997	3810	10125	1
+268	obj-	30997	3810	10126	1
+268	obj+	30997	3810	10126	1
+268	obj-	30997	3810	10127	1
+268	obj+	30997	3810	10127	1
+268	obj-	30997	3811	10124	1
+268	obj+	30997	3811	10124	1
+268	obj-	30997	3811	10125	1
+268	obj+	30997	3811	10125	1
+268	obj-	30997	3811	10126	1
+268	obj+	30997	3811	10126	1
+268	obj-	30997	3811	10127	1
+268	obj+	30997	3811	10127	1
+268	anim	-1
+269	var	timeRemaining	805
+270	pos	3808	10123	1
+271	pos	3809	10123	1
+272	npc-	39466	7807	3808	10128	1
+272	npc+	39506	7808	3808	10129	1
+272	pos	3811	10122	1
+273	pos	3813	10122	1
+274	var	points	176
+274	var	ventA	70
+274	var	ventB	49
+274	obj-	30997	3814	10124	1
+274	obj+	30998	3814	10124	1
+274	pos	3814	10122	1
+274	anim	7738
+275	var	timeRemaining	799
+276	var	points	177
+276	chat	GAMEMESSAGE	Your vessel has enough water for 60 more throws.
+276	obj-	30997	3814	10125	1
+276	obj+	30998	3814	10125	1
+276	pos	3814	10123	1
+278	var	points	178
+278	obj-	30997	3814	10126	1
+278	obj+	30998	3814	10126	1
+280	var	points	179
+280	obj-	30997	3814	10127	1
+280	obj+	30998	3814	10127	1
+280	pos	3814	10124	1
+281	var	timeRemaining	793
+281	npc-	39506	7808	3808	10136	1
+281	obj-	30997	3804	10133	1
+281	obj+	31035	3808	10137	1
+282	obj-	30998	3794	10155	1
+282	obj+	30997	3794	10155	1
+282	obj-	30998	3793	10155	1
+282	obj+	30997	3793	10155	1
+282	obj-	30998	3792	10155	1
+282	obj+	30997	3792	10155	1
+282	obj-	30998	3791	10155	1
+282	obj+	30997	3791	10155	1
+282	obj-	30998	3790	10155	1
+282	obj+	30997	3790	10155	1
+282	obj-	30998	3789	10155	1
+282	obj+	30997	3789	10155	1
+282	obj-	30998	3787	10152	1
+282	obj+	30997	3787	10152	1
+282	anim	-1
+283	npc+	39631	7817	3804	10128	1
+283	pos	3814	10126	1
+284	var	ventA	72
+284	var	ventB	50
+284	pos	3814	10128	1
+285	pos	3814	10132	1
+286	pos	3816	10135	1
+287	var	timeRemaining	787
+287	obj-	30997	3791	10155	1
+287	obj+	30997	3791	10155	1
+287	obj-	30997	3790	10155	1
+287	obj+	30997	3790	10155	1
+287	obj-	30997	3789	10155	1
+287	obj+	30997	3789	10155	1
+287	obj-	30997	3787	10152	1
+287	obj+	30997	3787	10152	1
+287	obj-	30997	3787	10151	1
+287	obj+	30997	3787	10151	1
+287	obj-	30997	3787	10150	1
+287	obj+	30997	3787	10150	1
+287	obj-	30997	3787	10149	1
+287	obj+	30997	3787	10149	1
+287	pos	3816	10137	1
+288	pos	3814	10139	1
+289	var	points	180
+289	obj-	30997	3812	10139	1
+289	obj+	30998	3812	10139	1
+289	pos	3813	10139	1
+289	anim	7738
+291	anim	-1
+292	pos	3812	10139	1
+293	var	timeRemaining	781
+293	chat	SPAM	You swing your pick at the rock.
+293	anim	7139
+294	var	ventA	74
+294	var	ventB	51
+294	chat	SPAM	You mine out one Adamantite ore fragment.
+294	var	points	235
+294	xp	5173600	89	91
+297	chat	SPAM	You chip off a part of the boulder.
+297	var	points	236
+297	xp	5173605	89	91
+299	var	timeRemaining	775
+300	chat	SPAM	You chip off a part of the boulder.
+300	var	points	237
+300	xp	5173610	89	91
+303	chat	SPAM	You chip off a part of the boulder.
+303	var	points	238
+303	xp	5173615	89	91
+304	var	ventA	76
+304	var	ventB	52
+305	var	timeRemaining	769
+306	chat	SPAM	You mine out one Mithril ore fragment.
+306	var	points	282
+306	xp	5173677	89	91
+309	chat	GAMEMESSAGE	A sudden earthquake strikes the cavern!
+309	chat	SPAM	You chip off a part of the boulder.
+309	var	points	283
+309	xp	5173682	89	91
+311	var	timeRemaining	763
+312	chat	SPAM	You chip off a part of the boulder.
+312	var	points	284
+312	xp	5173687	89	91
+314	var	ventA	78
+314	var	ventB	53
+315	chat	SPAM	You chip off a part of the boulder.
+315	var	points	285
+315	xp	5173692	89	91
+317	var	timeRemaining	757
+317	chat	SPAM	You chip off a part of the boulder.
+317	var	points	286
+317	xp	5173697	89	91
+320	chat	SPAM	You chip off a part of the boulder.
+320	var	points	287
+320	xp	5173702	89	91
+322	xp	5173702	89	90
+323	var	timeRemaining	751
+326	chat	SPAM	You chip off a part of the boulder.
+326	var	points	288
+326	xp	5173707	89	90
+329	var	timeRemaining	745
+329	chat	SPAM	You chip off a part of the boulder.
+329	var	points	289
+329	xp	5173712	89	90
+332	chat	SPAM	You chip off a part of the boulder.
+332	var	points	290
+332	xp	5173718	89	90
+334	var	ventA	80
+334	var	ventB	54
+335	var	timeRemaining	739
+335	chat	SPAM	You chip off a part of the boulder.
+335	var	points	291
+335	xp	5173723	89	90
+338	chat	SPAM	You chip off a part of the boulder.
+338	var	points	292
+338	xp	5173728	89	90
+339	npc-	39631	7817	3804	10128	1
+341	var	timeRemaining	733
+341	chat	SPAM	You chip off a part of the boulder.
+341	var	points	293
+341	xp	5173733	89	90
+344	var	ventA	82
+344	var	ventB	55
+347	var	timeRemaining	727
+347	chat	SPAM	You mine out one Gold ore fragment.
+347	var	points	327
+347	xp	5173774	89	90
+348	obj-	30998	3814	10124	1
+348	obj+	30999	3814	10124	1
+350	chat	SPAM	You chip off a part of the boulder.
+350	var	points	328
+350	npc+	40892	7817	3808	10130	1
+350	xp	5173779	89	90
+350	obj-	30998	3814	10125	1
+350	obj+	30999	3814	10125	1
+352	obj-	30998	3814	10126	1
+352	obj+	30999	3814	10126	1
+353	var	timeRemaining	721
+353	chat	SPAM	You chip off a part of the boulder.
+353	var	points	329
+353	xp	5173784	89	90
+354	var	ventA	84
+354	var	ventB	56
+354	obj-	30998	3814	10127	1
+354	obj+	30999	3814	10127	1
+356	chat	SPAM	You chip off a part of the boulder.
+356	var	points	330
+356	xp	5173789	89	90
+359	var	timeRemaining	715
+359	chat	SPAM	You chip off a part of the boulder.
+359	var	points	331
+359	hit	1	16
+359	xp	5173794	89	90
+362	chat	SPAM	You mine out one Adamantite ore fragment.
+362	var	points	386
+362	xp	5173897	89	90
+363	obj-	30998	3812	10139	1
+363	obj+	30999	3812	10139	1
+364	var	ventA	86
+364	var	ventB	57
+364	chat	SPAM	You chip off a part of the boulder.
+364	var	points	387
+364	xp	5173902	89	90
+365	var	timeRemaining	709
+365	hit	0	12
+367	chat	SPAM	You chip off a part of the boulder.
+367	var	points	388
+367	xp	5173907	89	90
+370	chat	SPAM	You chip off a part of the boulder.
+370	var	points	389
+370	xp	5173912	89	90
+371	var	timeRemaining	703
+371	hit	0	12
+372	chat	SPAM	You chip off a part of the boulder.
+372	var	points	390
+372	xp	5173917	89	90
+374	var	ventA	88
+374	var	ventB	58
+375	chat	SPAM	You chip off a part of the boulder.
+375	var	points	391
+375	xp	5173922	89	90
+377	var	timeRemaining	697
+377	hit	0	12
+378	chat	SPAM	You chip off a part of the boulder.
+378	var	points	392
+378	xp	5173927	89	90
+381	chat	SPAM	You chip off a part of the boulder.
+381	var	points	393
+381	xp	5173932	89	90
+383	var	timeRemaining	691
+383	hit	0	12
+384	var	ventA	90
+384	var	ventB	59
+384	chat	SPAM	You mine out one Mithril ore fragment.
+384	var	points	437
+384	chat	SPAM	You mine out some Numulite alongside the fragment.
+384	xp	5173994	89	90
+387	chat	SPAM	You chip off a part of the boulder.
+387	var	points	438
+387	xp	5173999	89	90
+389	var	timeRemaining	685
+389	chat	SPAM	You chip off a part of the boulder.
+389	var	points	439
+389	hit	1	16
+389	xp	5174004	89	90
+391	chat	SPAM	You chip off a part of the boulder.
+391	var	points	440
+391	xp	5174009	89	90
+394	var	ventA	92
+394	var	ventB	60
+394	chat	SPAM	You chip off a part of the boulder.
+394	var	points	441
+394	xp	5174014	89	90
+395	var	timeRemaining	679
+395	hit	0	12
+397	chat	SPAM	You chip off a part of the boulder.
+397	var	points	442
+397	xp	5174019	89	90
+400	chat	SPAM	You chip off a part of the boulder.
+400	var	points	443
+400	xp	5174025	89	90
+401	var	timeRemaining	673
+401	hit	1	16
+403	chat	SPAM	You chip off a part of the boulder.
+403	var	points	444
+403	xp	5174030	89	90
+404	var	ventA	94
+404	var	ventB	62
+406	chat	SPAM	You chip off a part of the boulder.
+406	var	points	445
+406	xp	5174035	89	90
+407	var	timeRemaining	667
+407	hit	0	12
+409	chat	SPAM	You chip off a part of the boulder.
+409	var	points	446
+409	xp	5174040	89	90
+412	chat	SPAM	You chip off a part of the boulder.
+412	var	points	447
+412	xp	5174045	89	90
+413	var	timeRemaining	661
+413	hit	0	12
+413	obj-	30999	3814	10124	1
+413	obj+	31000	3814	10124	1
+414	var	ventA	96
+414	var	ventB	64
+415	chat	SPAM	You chip off a part of the boulder.
+415	var	points	448
+415	npc+	41934	7809	3808	10137	1
+415	xp	5174050	89	90
+415	obj-	30999	3814	10125	1
+415	obj+	31000	3814	10125	1
+415	obj-	31035	3808	10137	1
+415	obj+	30997	3804	10133	1
+415	obj-	30997	3808	10136	1
+415	obj+	30997	3808	10136	1
+415	obj-	30997	3808	10137	1
+415	obj+	30997	3808	10137	1
+415	obj-	30997	3808	10138	1
+415	obj+	30997	3808	10138	1
+415	obj-	30997	3808	10139	1
+415	obj+	30997	3808	10139	1
+415	obj-	30997	3808	10140	1
+415	obj+	30997	3808	10140	1
+415	obj-	30997	3809	10136	1
+415	obj+	30997	3809	10136	1
+415	obj-	30997	3809	10137	1
+415	obj+	30997	3809	10137	1
+415	obj-	30997	3809	10138	1
+415	obj+	30997	3809	10138	1
+415	obj-	30997	3809	10139	1
+415	obj+	30997	3809	10139	1
+415	obj-	30997	3809	10140	1
+415	obj+	30997	3809	10140	1
+415	obj-	30997	3810	10136	1
+415	obj+	30997	3810	10136	1
+415	obj-	30997	3810	10137	1
+415	obj+	30997	3810	10137	1
+415	obj-	30997	3810	10138	1
+415	obj+	30997	3810	10138	1
+415	obj-	30997	3810	10139	1
+415	obj+	30997	3810	10139	1
+415	obj-	30997	3810	10140	1
+415	obj+	30997	3810	10140	1
+415	obj-	30997	3811	10136	1
+415	obj+	30997	3811	10136	1
+415	obj-	30997	3811	10137	1
+415	obj+	30997	3811	10137	1
+415	obj-	30997	3811	10138	1
+415	obj+	30997	3811	10138	1
+415	obj-	30997	3811	10139	1
+415	obj+	30997	3811	10139	1
+415	obj-	30997	3811	10140	1
+415	obj+	30997	3811	10140	1
+415	obj-	30997	3804	10136	1
+415	obj+	30997	3804	10136	1
+415	obj-	30997	3804	10137	1
+415	obj+	30997	3804	10137	1
+415	obj-	30997	3804	10138	1
+415	obj+	30997	3804	10138	1
+415	obj-	30997	3804	10139	1
+415	obj+	30997	3804	10139	1
+415	obj-	30997	3804	10140	1
+415	obj+	30997	3804	10140	1
+415	obj-	30997	3805	10136	1
+415	obj+	30997	3805	10136	1
+415	obj-	30997	3805	10137	1
+415	obj+	30997	3805	10137	1
+415	obj-	30997	3805	10138	1
+415	obj+	30997	3805	10138	1
+415	obj-	30997	3805	10139	1
+415	obj+	30997	3805	10139	1
+415	obj-	30997	3805	10140	1
+415	obj+	30997	3805	10140	1
+415	obj-	30997	3806	10136	1
+415	obj+	30997	3806	10136	1
+415	obj-	30997	3806	10137	1
+415	obj+	30997	3806	10137	1
+415	obj-	30997	3806	10138	1
+415	obj+	30997	3806	10138	1
+415	obj-	30997	3806	10139	1
+415	obj+	30997	3806	10139	1
+415	obj-	30997	3806	10140	1
+415	obj+	30997	3806	10140	1
+415	obj-	30997	3807	10136	1
+415	obj+	30997	3807	10136	1
+415	obj-	30997	3807	10137	1
+415	obj+	30997	3807	10137	1
+415	obj-	30997	3807	10138	1
+415	obj+	30997	3807	10138	1
+415	obj-	30997	3807	10139	1
+415	obj+	30997	3807	10139	1
+415	obj-	30997	3807	10140	1
+415	obj+	30997	3807	10140	1
+415	obj-	30997	3804	10134	1
+415	obj+	30997	3804	10134	1
+415	obj-	30997	3804	10135	1
+415	obj+	30997	3804	10135	1
+415	obj-	30997	3805	10133	1
+415	obj+	30997	3805	10133	1
+415	obj-	30997	3805	10134	1
+415	obj+	30997	3805	10134	1
+415	obj-	30997	3805	10135	1
+415	obj+	30997	3805	10135	1
+415	obj-	30997	3806	10133	1
+415	obj+	30997	3806	10133	1
+415	obj-	30997	3806	10134	1
+415	obj+	30997	3806	10134	1
+415	obj-	30997	3806	10135	1
+415	obj+	30997	3806	10135	1
+415	obj-	30997	3807	10133	1
+415	obj+	30997	3807	10133	1
+415	obj-	30997	3807	10134	1
+415	obj+	30997	3807	10134	1
+415	obj-	30997	3807	10135	1
+415	obj+	30997	3807	10135	1
+415	obj-	30997	3808	10133	1
+415	obj+	30997	3808	10133	1
+415	obj-	30997	3808	10134	1
+415	obj+	30997	3808	10134	1
+415	obj-	30997	3808	10135	1
+415	obj+	30997	3808	10135	1
+415	obj-	30997	3809	10133	1
+415	obj+	30997	3809	10133	1
+415	obj-	30997	3809	10134	1
+415	obj+	30997	3809	10134	1
+415	obj-	30997	3809	10135	1
+415	obj+	30997	3809	10135	1
+415	obj-	30997	3810	10133	1
+415	obj+	30997	3810	10133	1
+415	obj-	30997	3810	10134	1
+415	obj+	30997	3810	10134	1
+415	obj-	30997	3810	10135	1
+415	obj+	30997	3810	10135	1
+415	obj-	30997	3811	10133	1
+415	obj+	30997	3811	10133	1
+415	obj-	30997	3811	10134	1
+415	obj+	30997	3811	10134	1
+415	obj-	30997	3811	10135	1
+415	obj+	30997	3811	10135	1
+415	anim	-1
+417	obj-	30999	3814	10126	1
+417	obj+	31000	3814	10126	1
+417	pos	3813	10139	1
+418	npc-	41934	7809	3808	10137	1
+418	npc+	41977	7810	3808	10137	1
+418	pos	3813	10140	1
+419	var	timeRemaining	655
+419	hit	1	16
+419	obj-	30999	3814	10127	1
+419	obj+	31000	3814	10127	1
+419	pos	3813	10142	1
+420	pos	3813	10144	1
+421	pos	3813	10146	1
+422	var	points	449
+422	xp	5174050	89	89
+422	obj-	30997	3811	10147	1
+422	obj+	30998	3811	10147	1
+422	pos	3813	10147	1
+422	anim	7738
+423	obj-	31000	3814	10124	1
+423	obj+	30997	3814	10124	1
+424	var	ventA	98
+424	var	ventB	66
+424	anim	-1
+425	var	timeRemaining	649
+425	obj-	31000	3814	10125	1
+425	obj+	30997	3814	10125	1
+425	pos	3811	10147	1
+427	obj-	31000	3814	10126	1
+427	obj+	30997	3814	10126	1
+428	var	points	450
+428	chat	GAMEMESSAGE	Your vessel has enough water for 55 more throws.
+428	obj-	30999	3812	10139	1
+428	obj+	31000	3812	10139	1
+428	obj-	30997	3811	10148	1
+428	obj+	30998	3811	10148	1
+428	anim	7738
+429	obj-	31000	3814	10127	1
+429	obj+	30997	3814	10127	1
+430	var	points	451
+430	obj-	30997	3811	10149	1
+430	obj+	30998	3811	10149	1
+431	var	timeRemaining	643
+432	var	points	452
+432	obj-	30997	3811	10150	1
+432	obj+	30998	3811	10150	1
+432	pos	3811	10148	1
+433	npc-	41977	7810	3808	10149	1
+433	obj-	30997	3805	10148	1
+433	obj+	31036	3808	10151	1
+434	var	points	453
+434	var	ventA	100
+434	var	ventB	68
+434	obj-	30997	3811	10151	1
+434	obj+	30998	3811	10151	1
+436	var	points	454
+436	load
+436	obj-	30997	3812	10139	1
+436	obj+	31000	3812	10139	1
+436	obj-	30997	3811	10147	1
+436	obj+	30998	3811	10147	1
+436	obj-	30997	3811	10148	1
+436	obj+	30998	3811	10148	1
+436	obj-	30997	3811	10149	1
+436	obj+	30998	3811	10149	1
+436	obj-	30997	3811	10150	1
+436	obj+	30998	3811	10150	1
+436	obj-	30997	3805	10148	1
+436	obj+	31036	3808	10151	1
+436	obj-	30997	3811	10151	1
+436	obj+	30998	3811	10151	1
+436	obj-	30997	3811	10152	1
+436	obj+	30998	3811	10152	1
+436	pos	3811	10149	1
+437	var	timeRemaining	637
+438	obj-	31000	3812	10139	1
+438	obj+	30997	3812	10139	1
+438	anim	-1
+439	pos	3811	10151	1
+440	pos	3811	10152	1
+443	var	timeRemaining	631
+443	chat	SPAM	You swing your pick at the rock.
+443	anim	7139
+444	var	ventB	70
+444	chat	SPAM	You chip off a part of the boulder.
+444	var	points	455
+444	xp	5174055	89	89
+447	chat	SPAM	You chip off a part of the boulder.
+447	var	points	456
+447	xp	5174060	89	89
+449	var	timeRemaining	625
+450	chat	SPAM	You chip off a part of the boulder.
+450	var	points	457
+450	xp	5174065	89	89
+453	chat	SPAM	You chip off a part of the boulder.
+453	var	points	458
+453	xp	5174070	89	89
+454	var	ventB	72
+455	var	timeRemaining	619
+456	chat	SPAM	You chip off a part of the boulder.
+456	var	points	459
+456	xp	5174076	89	89
+458	chat	SPAM	You mine out one Mithril ore fragment.
+458	var	points	503
+458	xp	5174137	89	89
+461	var	timeRemaining	613
+464	var	ventB	74
+464	chat	SPAM	You chip off a part of the boulder.
+464	var	points	504
+464	xp	5174142	89	89
+467	var	timeRemaining	607
+467	chat	SPAM	You chip off a part of the boulder.
+467	var	points	505
+467	hit	20	16
+467	xp	5174147	89	89
+471	chat	SPAM	You chip off a part of the boulder.
+471	var	points	506
+471	xp	5174152	89	89
+472	npc-	40892	7817	3808	10130	1
+473	var	timeRemaining	601
+474	var	ventB	76
+474	chat	SPAM	You chip off a part of the boulder.
+474	var	points	507
+474	xp	5174157	89	89
+476	chat	SPAM	You mine out one Adamantite ore fragment.
+476	var	points	562
+476	xp	5174260	89	89
+479	var	timeRemaining	595
+479	chat	SPAM	You chip off a part of the boulder.
+479	var	points	563
+479	xp	5174265	89	89
+482	chat	SPAM	You chip off a part of the boulder.
+482	var	points	564
+482	xp	5174270	89	89
+484	var	ventB	78
+485	var	timeRemaining	589
+485	chat	SPAM	You chip off a part of the boulder.
+485	var	points	565
+485	xp	5174275	89	89
+490	chat	SPAM	You chip off a part of the boulder.
+490	var	points	566
+490	xp	5174280	89	89
+491	var	timeRemaining	583
+491	npc+	43167	7817	3807	10159	1
+493	chat	SPAM	You chip off a part of the boulder.
+493	var	points	567
+493	xp	5174285	89	89
+494	var	ventB	80
+495	chat	SPAM	You chip off a part of the boulder.
+495	var	points	568
+495	xp	5174291	89	89
+496	obj-	30998	3811	10147	1
+496	obj+	30999	3811	10147	1
+497	var	timeRemaining	577
+498	chat	SPAM	You chip off a part of the boulder.
+498	var	points	569
+498	xp	5174296	89	89
+499	var	stability	97
+499	hit	1	16
+502	obj-	30998	3811	10148	1
+502	obj+	30999	3811	10148	1
+503	var	timeRemaining	571
+504	chat	SPAM	You chip off a part of the boulder.
+504	var	points	570
+504	xp	5174301	89	89
+504	obj-	30998	3811	10149	1
+504	obj+	30999	3811	10149	1
+505	hit	0	12
+506	chat	SPAM	You chip off a part of the boulder.
+506	var	points	571
+506	xp	5174306	89	89
+506	obj-	30998	3811	10150	1
+506	obj+	30999	3811	10150	1
+508	obj-	30998	3811	10151	1
+508	obj+	30999	3811	10151	1
+509	var	timeRemaining	565
+509	chat	SPAM	You chip off a part of the boulder.
+509	var	points	572
+509	xp	5174311	89	89
+510	obj-	30998	3811	10152	1
+510	obj+	30999	3811	10152	1
+511	hit	1	16
+512	chat	SPAM	You chip off a part of the boulder.
+512	var	points	573
+512	xp	5174316	89	89
+514	var	ventB	82
+515	var	timeRemaining	559
+515	chat	SPAM	You mine out one Silver ore fragment.
+515	var	points	593
+515	chat	SPAM	You mine out some Numulite alongside the fragment.
+515	xp	5174337	89	89
+517	hit	0	12
+518	chat	SPAM	You chip off a part of the boulder.
+518	var	points	594
+518	xp	5174342	89	89
+520	chat	SPAM	You chip off a part of the boulder.
+520	var	points	595
+520	xp	5174347	89	89
+521	var	timeRemaining	553
+523	chat	SPAM	You chip off a part of the boulder.
+523	var	points	596
+523	hit	0	12
+523	xp	5174352	89	89
+524	var	stability	93
+524	var	ventB	84
+527	var	timeRemaining	547
+529	chat	SPAM	You chip off a part of the boulder.
+529	var	points	597
+529	hit	0	12
+529	xp	5174357	89	89
+532	chat	SPAM	You chip off a part of the boulder.
+532	var	points	598
+532	xp	5174362	89	89
+533	var	timeRemaining	541
+534	var	ventB	86
+535	chat	SPAM	You chip off a part of the boulder.
+535	var	points	599
+535	hit	0	12
+535	xp	5174367	89	89
+538	chat	SPAM	You chip off a part of the boulder.
+538	var	points	600
+538	xp	5174372	89	89
+539	var	timeRemaining	535
+541	chat	SPAM	You chip off a part of the boulder.
+541	var	points	601
+541	hit	1	16
+541	xp	5174377	89	89
+544	var	ventB	88
+544	chat	SPAM	You chip off a part of the boulder.
+544	var	points	602
+544	xp	5174382	89	89
+545	var	timeRemaining	529
+547	chat	SPAM	You chip off a part of the boulder.
+547	var	points	603
+547	hit	0	12
+547	xp	5174388	89	89
+549	var	stability	86
+550	chat	SPAM	You chip off a part of the boulder.
+550	var	points	604
+550	xp	5174393	89	89
+551	var	timeRemaining	523
+551	chat	ENGINE	I can't reach that!
+552	var	points	605
+552	chat	GAMEMESSAGE	Your vessel has enough water for 50 more throws.
+552	obj-	30997	3811	10153	1
+552	obj+	30998	3811	10153	1
+552	anim	7738
+554	chat	SPAM	You eat the monkfish.
+554	chat	SPAM	It heals some health.
+554	var	ventB	90
+554	hit	1	16
+554	anim	829
+555	pos	3811	10153	1
+556	chat	SPAM	You swing your pick at the rock.
+557	var	timeRemaining	517
+557	chat	SPAM	You chip off a part of the boulder.
+557	var	points	606
+557	xp	5174398	89	89
+557	anim	7139
+558	hit	1	16
+560	chat	SPAM	You chip off a part of the boulder.
+560	var	points	607
+560	xp	5174403	89	89
+561	obj-	30999	3811	10147	1
+561	obj+	31000	3811	10147	1
+563	var	timeRemaining	511
+563	chat	SPAM	You mine out one Adamantite ore fragment.
+563	var	points	662
+563	xp	5174505	89	89
+564	var	ventB	92
+564	hit	1	16
+566	chat	SPAM	You chip off a part of the boulder.
+566	var	points	663
+566	xp	5174510	89	89
+567	obj-	30999	3811	10148	1
+567	obj+	31000	3811	10148	1
+569	var	timeRemaining	505
+569	chat	SPAM	You chip off a part of the boulder.
+569	var	points	664
+569	xp	5174516	89	89
+569	obj-	30999	3811	10149	1
+569	obj+	31000	3811	10149	1
+570	hit	1	16
+571	chat	SPAM	You chip off a part of the boulder.
+571	var	points	665
+571	xp	5174521	89	89
+571	obj-	31000	3811	10147	1
+571	obj+	30997	3811	10147	1
+571	obj-	30999	3811	10150	1
+571	obj+	31000	3811	10150	1
+573	obj-	30999	3811	10151	1
+573	obj+	31000	3811	10151	1
+574	chat	GAMEMESSAGE	A small earthquake below causes the gas levels to shift.
+574	var	stability	77
+574	var	ventA	127
+574	var	ventB	127
+574	chat	SPAM	You chip off a part of the boulder.
+574	var	points	666
+574	npc+	44298	7811	3808	10151	1
+574	xp	5174526	89	89
+574	obj-	31036	3808	10151	1
+574	obj+	30997	3805	10148	1
+574	obj-	30997	3808	10152	1
+574	obj+	30997	3808	10152	1
+574	obj-	30997	3808	10153	1
+574	obj+	30997	3808	10153	1
+574	obj-	30997	3809	10152	1
+574	obj+	30997	3809	10152	1
+574	obj-	30997	3809	10153	1
+574	obj+	30997	3809	10153	1
+574	obj-	30997	3810	10152	1
+574	obj+	30997	3810	10152	1
+574	obj-	30997	3810	10153	1
+574	obj+	30997	3810	10153	1
+574	obj-	30997	3805	10152	1
+574	obj+	30997	3805	10152	1
+574	obj-	30997	3805	10153	1
+574	obj+	30997	3805	10153	1
+574	obj-	30997	3806	10152	1
+574	obj+	30997	3806	10152	1
+574	obj-	30997	3806	10153	1
+574	obj+	30997	3806	10153	1
+574	obj-	30997	3807	10152	1
+574	obj+	30997	3807	10152	1
+574	obj-	30997	3807	10153	1
+574	obj+	30997	3807	10153	1
+574	obj-	30997	3805	10149	1
+574	obj+	30997	3805	10149	1
+574	obj-	30997	3805	10150	1
+574	obj+	30997	3805	10150	1
+574	obj-	30997	3805	10151	1
+574	obj+	30997	3805	10151	1
+574	obj-	30997	3806	10148	1
+574	obj+	30997	3806	10148	1
+574	obj-	30997	3806	10149	1
+574	obj+	30997	3806	10149	1
+574	obj-	30997	3806	10150	1
+574	obj+	30997	3806	10150	1
+574	obj-	30997	3806	10151	1
+574	obj+	30997	3806	10151	1
+574	obj-	30997	3807	10148	1
+574	obj+	30997	3807	10148	1
+574	obj-	30997	3807	10149	1
+574	obj+	30997	3807	10149	1
+574	obj-	30997	3807	10150	1
+574	obj+	30997	3807	10150	1
+574	obj-	30997	3807	10151	1
+574	obj+	30997	3807	10151	1
+574	obj-	30997	3808	10148	1
+574	obj+	30997	3808	10148	1
+574	obj-	30997	3808	10149	1
+574	obj+	30997	3808	10149	1
+574	obj-	30997	3808	10150	1
+574	obj+	30997	3808	10150	1
+574	obj-	30997	3808	10151	1
+574	obj+	30997	3808	10151	1
+574	obj-	30997	3809	10148	1
+574	obj+	30997	3809	10148	1
+574	obj-	30997	3809	10149	1
+574	obj+	30997	3809	10149	1
+574	obj-	30997	3809	10150	1
+574	obj+	30997	3809	10150	1
+574	obj-	30997	3809	10151	1
+574	obj+	30997	3809	10151	1
+574	obj-	30997	3810	10148	1
+574	obj+	30997	3810	10148	1
+574	obj-	30997	3810	10149	1
+574	obj+	30997	3810	10149	1
+574	obj-	30997	3810	10150	1
+574	obj+	30997	3810	10150	1
+574	obj-	30997	3810	10151	1
+574	obj+	30997	3810	10151	1
+574	anim	-1
+575	var	timeRemaining	499
+575	obj-	30999	3811	10152	1
+575	obj+	31000	3811	10152	1
+576	hit	1	16
+577	npc-	44298	7811	3808	10151	1
+577	npc+	44316	7812	3808	10151	1
+577	obj-	31000	3811	10148	1
+577	obj+	30997	3811	10148	1
+578	pos	3811	10154	1
+579	obj-	31000	3811	10149	1
+579	obj+	30997	3811	10149	1
+579	pos	3811	10156	1
+580	pos	3811	10158	1
+581	var	timeRemaining	493
+581	obj-	31000	3811	10150	1
+581	obj+	30997	3811	10150	1
+581	pos	3812	10160	1
+582	hit	1	16
+582	pos	3812	10162	1
+583	obj-	31000	3811	10151	1
+583	obj+	30997	3811	10151	1
+583	pos	3813	10164	1
+584	pos	3813	10166	1
+585	obj-	31000	3811	10152	1
+585	obj+	30997	3811	10152	1
+585	pos	3812	10166	1
+586	pos	3812	10168	1
+587	chat	GAMEMESSAGE	You take the large rock.
+587	var	timeRemaining	487
+587	obj-	31045	3815	10170	1
+587	obj+	31046	3815	10170	1
+587	pos	3813	10169	1
+587	anim	832
+588	pos	3814	10170	1
+589	anim	-1
+590	pos	3814	10171	1
+591	chat	SPAM	You swing your pick at the rock.
+591	anim	7139
+593	var	timeRemaining	481
+593	chat	GAMEMESSAGE	You manage to clear the blockage.
+593	var	points	716
+593	xp	5174551	89	89
+593	obj-	31044	3814	10173	1
+593	obj+	31043	3814	10173	1
+593	anim	-1
+594	var	chamberStatus	5
+594	chat	GAMEMESSAGE	You block the chamber with the large rock. The gas starts to build up.
+594	var	points	766
+594	obj-	31043	3814	10173	1
+594	obj+	31044	3814	10173	1
+594	anim	832
+595	var	chamberStatus	7
+596	chat	SPAM	You swing your pick at the rock.
+596	anim	7139
+598	chat	GAMEMESSAGE	You manage to clear the blockage.
+598	var	points	816
+598	xp	5174577	89	89
+598	obj-	31044	3814	10173	1
+598	obj+	31043	3814	10173	1
+598	anim	-1
+599	var	timeRemaining	475
+599	var	chamberStatus	5
+599	var	stability	82
+599	chat	GAMEMESSAGE	You block the chamber with the large rock. The gas starts to build up.
+599	var	points	866
+599	obj-	31043	3814	10173	1
+599	obj+	31044	3814	10173	1
+599	anim	832
+600	var	chamberStatus	7
+600	npc-	44316	7812	3808	10171	1
+600	obj-	30997	3806	10171	1
+600	obj+	31037	3808	10173	1
+601	anim	-1
+602	pos	3812	10171	1
+603	pos	3812	10172	1
+604	pos	3812	10173	1
+605	var	points	867
+605	var	timeRemaining	469
+605	obj-	30997	3810	10174	1
+605	obj+	30998	3810	10174	1
+605	pos	3812	10174	1
+605	anim	7738
+607	chat	SPAM	You eat the monkfish.
+607	chat	SPAM	It heals some health.
+607	pos	3811	10174	1
+607	anim	829
+608	pos	3810	10174	1
+609	chat	SPAM	You swing your pick at the rock.
+610	anim	-1
+611	var	timeRemaining	463
+611	chat	SPAM	You swing your pick at the rock.
+611	obj-	31046	3815	10170	1
+611	obj+	31045	3815	10170	1
+611	anim	7139
+612	chat	SPAM	You chip off a part of the boulder.
+612	var	points	868
+612	xp	5174582	89	89
+615	chat	SPAM	You chip off a part of the boulder.
+615	var	points	869
+615	xp	5174587	89	89
+617	var	timeRemaining	457
+618	chat	SPAM	You chip off a part of the boulder.
+618	var	points	870
+618	xp	5174592	89	89
+621	chat	SPAM	You chip off a part of the boulder.
+621	var	points	871
+621	xp	5174597	89	89
+623	var	timeRemaining	451
+624	var	stability	85
+624	chat	SPAM	You chip off a part of the boulder.
+624	var	points	872
+624	xp	5174602	89	89
+626	obj-	30998	3811	10153	1
+626	obj+	30999	3811	10153	1
+627	chat	SPAM	You chip off a part of the boulder.
+627	var	points	873
+627	xp	5174608	89	89
+629	var	timeRemaining	445
+630	chat	SPAM	You mine out one Runite ore fragment.
+630	var	points	943
+630	chat	SPAM	You mine out some Numulite alongside the fragment.
+630	xp	5174761	89	89
+631	anim	-1
+632	pos	3811	10174	1
+633	pos	3813	10174	1
+634	pos	3815	10174	1
+635	var	timeRemaining	439
+635	pos	3816	10176	1
+636	pos	3816	10177	1
+637	var	points	944
+637	npc-	43167	7817	3807	10159	1
+637	obj-	30997	3816	10181	1
+637	obj+	30998	3816	10181	1
+637	pos	3816	10179	1
+637	anim	7738
+638	npc+	44954	7817	3825	10186	1
+639	pos	3816	10180	1
+639	anim	-1
+640	pos	3816	10182	1
+641	var	timeRemaining	433
+641	pos	3816	10184	1
+642	pos	3816	10187	1
+643	pos	3816	10188	1
+644	load
+644	obj-	30997	3811	10153	1
+644	obj+	30999	3811	10153	1
+644	obj-	30997	3806	10171	1
+644	obj+	31037	3808	10173	1
+644	obj-	30997	3810	10174	1
+644	obj+	30998	3810	10174	1
+644	obj-	30997	3816	10181	1
+644	obj+	30998	3816	10181	1
+644	pos	3816	10190	1
+645	pos	3816	10192	1
+646	var	points	945
+646	obj-	30997	3816	10195	1
+646	obj+	30998	3816	10195	1
+646	pos	3816	10193	1
+646	anim	7738
+647	var	timeRemaining	427
+647	hit	1	16
+648	var	points	946
+648	obj-	30997	3816	10196	1
+648	obj+	30998	3816	10196	1
+648	pos	3816	10194	1
+649	var	stability	86
+650	pos	3816	10195	1
+650	anim	-1
+651	pos	3816	10196	1
+652	var	points	947
+652	chat	GAMEMESSAGE	Your vessel has enough water for 45 more throws.
+652	obj-	30997	3816	10199	1
+652	obj+	30998	3816	10199	1
+652	pos	3816	10198	1
+652	anim	7738
+653	var	timeRemaining	421
+654	anim	-1
+655	var	points	997
+655	chat	MESBOX	You peer into the vent, and judging by the consistency, Vent B is <col=ff0000><col=ff0000>38%</col> filled with gas. 50% would be the most stable for the mine.
+655	pos	3816	10200	1
+656	var	ventB	38
+656	obj-	31037	3808	10173	1
+656	obj+	31037	3808	10173	1
+656	obj-	30998	3810	10174	1
+656	obj+	30998	3810	10174	1
+656	obj-	31044	3814	10173	1
+656	obj+	31044	3814	10173	1
+656	pos	3816	10201	1
+657	pos	3816	10200	1
+658	pos	3816	10198	1
+659	var	timeRemaining	415
+659	pos	3816	10196	1
+660	pos	3816	10194	1
+661	pos	3817	10194	1
+662	pos	3819	10194	1
+663	var	points	998
+663	obj-	30997	3823	10194	1
+663	obj+	30998	3823	10194	1
+663	pos	3821	10194	1
+663	anim	7738
+664	var	ventB	40
+665	var	points	999
+665	var	timeRemaining	409
+665	obj-	30997	3824	10194	1
+665	obj+	30998	3824	10194	1
+665	pos	3822	10194	1
+667	hit	0	12
+667	anim	-1
+668	pos	3824	10194	1
+669	var	points	1049
+669	chat	MESBOX	You peer into the vent, and judging by the consistency, Vent C is <col=ff0000><col=ff0000>76%</col> filled with gas. 50% would be the most stable for the mine.
+669	pos	3826	10194	1
+670	var	ventC	76
+670	pos	3827	10194	1
+671	var	timeRemaining	403
+671	pos	3826	10194	1
+672	hit	0	12
+672	pos	3824	10194	1
+673	pos	3822	10194	1
+674	var	ventB	42
+674	var	ventC	78
+674	pos	3822	10192	1
+675	pos	3821	10190	1
+676	pos	3821	10189	1
+677	var	timeRemaining	397
+677	obj-	30999	3811	10153	1
+677	obj+	30999	3811	10153	1
+677	obj-	30997	3794	10155	1
+677	obj+	30997	3794	10155	1
+677	obj-	30997	3793	10155	1
+677	obj+	30997	3793	10155	1
+677	obj-	30997	3792	10155	1
+677	obj+	30997	3792	10155	1
+677	obj-	30997	3805	10152	1
+677	obj+	30997	3805	10152	1
+677	obj-	30997	3805	10153	1
+677	obj+	30997	3805	10153	1
+677	obj-	30997	3806	10152	1
+677	obj+	30997	3806	10152	1
+677	obj-	30997	3806	10153	1
+677	obj+	30997	3806	10153	1
+677	obj-	30997	3807	10152	1
+677	obj+	30997	3807	10152	1
+677	obj-	30997	3807	10153	1
+677	obj+	30997	3807	10153	1
+677	obj-	30997	3808	10152	1
+677	obj+	30997	3808	10152	1
+677	obj-	30997	3808	10153	1
+677	obj+	30997	3808	10153	1
+677	obj-	30997	3809	10152	1
+677	obj+	30997	3809	10152	1
+677	obj-	30997	3809	10153	1
+677	obj+	30997	3809	10153	1
+677	obj-	30997	3810	10152	1
+677	obj+	30997	3810	10152	1
+677	obj-	30997	3810	10153	1
+677	obj+	30997	3810	10153	1
+677	obj-	30997	3811	10152	1
+677	obj+	30997	3811	10152	1
+677	pos	3819	10187	1
+678	hit	0	12
+678	pos	3817	10185	1
+679	obj-	30998	3810	10174	1
+679	obj+	30999	3810	10174	1
+679	pos	3817	10183	1
+680	pos	3816	10181	1
+681	obj-	30997	3805	10148	1
+681	obj+	30997	3805	10148	1
+681	obj-	30997	3805	10149	1
+681	obj+	30997	3805	10149	1
+681	obj-	30997	3805	10150	1
+681	obj+	30997	3805	10150	1
+681	obj-	30997	3805	10151	1
+681	obj+	30997	3805	10151	1
+681	obj-	30997	3806	10148	1
+681	obj+	30997	3806	10148	1
+681	obj-	30997	3806	10149	1
+681	obj+	30997	3806	10149	1
+681	obj-	30997	3806	10150	1
+681	obj+	30997	3806	10150	1
+681	obj-	30997	3806	10151	1
+681	obj+	30997	3806	10151	1
+681	obj-	30997	3807	10148	1
+681	obj+	30997	3807	10148	1
+681	obj-	30997	3807	10149	1
+681	obj+	30997	3807	10149	1
+681	obj-	30997	3807	10150	1
+681	obj+	30997	3807	10150	1
+681	obj-	30997	3807	10151	1
+681	obj+	30997	3807	10151	1
+681	obj-	30997	3811	10147	1
+681	obj+	30997	3811	10147	1
+681	obj-	30997	3808	10148	1
+681	obj+	30997	3808	10148	1
+681	obj-	30997	3808	10149	1
+681	obj+	30997	3808	10149	1
+681	obj-	30997	3808	10150	1
+681	obj+	30997	3808	10150	1
+681	obj-	30997	3808	10151	1
+681	obj+	30997	3808	10151	1
+681	obj-	30997	3809	10148	1
+681	obj+	30997	3809	10148	1
+681	obj-	30997	3809	10149	1
+681	obj+	30997	3809	10149	1
+681	obj-	30997	3809	10150	1
+681	obj+	30997	3809	10150	1
+681	obj-	30997	3809	10151	1
+681	obj+	30997	3809	10151	1
+681	obj-	30997	3810	10148	1
+681	obj+	30997	3810	10148	1
+681	obj-	30997	3810	10149	1
+681	obj+	30997	3810	10149	1
+681	obj-	30997	3810	10150	1
+681	obj+	30997	3810	10150	1
+681	obj-	30997	3810	10151	1
+681	obj+	30997	3810	10151	1
+681	obj-	30997	3811	10148	1
+681	obj+	30997	3811	10148	1
+681	obj-	30997	3811	10149	1
+681	obj+	30997	3811	10149	1
+681	obj-	30997	3811	10150	1
+681	obj+	30997	3811	10150	1
+681	obj-	30997	3811	10151	1
+681	obj+	30997	3811	10151	1
+681	pos	3816	10179	1
+682	obj-	30997	3791	10155	1
+682	obj+	30997	3791	10155	1
+682	obj-	30997	3790	10155	1
+682	obj+	30997	3790	10155	1
+682	obj-	30997	3789	10155	1
+682	obj+	30997	3789	10155	1
+682	obj-	30997	3787	10152	1
+682	obj+	30997	3787	10152	1
+682	obj-	30997	3787	10151	1
+682	obj+	30997	3787	10151	1
+682	obj-	30997	3787	10150	1
+682	obj+	30997	3787	10150	1
+682	obj-	30997	3787	10149	1
+682	obj+	30997	3787	10149	1
+682	pos	3816	10177	1
+683	var	timeRemaining	391
+683	pos	3816	10175	1
+684	chat	GAMEMESSAGE	A sudden earthquake strikes the cavern!
+684	hit	1	16
+684	pos	3815	10173	1
+685	pos	3815	10171	1
+686	pos	3814	10170	1
+687	pos	3812	10168	1
+688	pos	3812	10166	1
+689	var	timeRemaining	385
+689	pos	3813	10165	1
+690	pos	3813	10163	1
+691	obj-	30999	3811	10153	1
+691	obj+	31000	3811	10153	1
+691	pos	3814	10163	1
+692	pos	3816	10163	1
+693	var	points	1050
+693	obj-	30997	3821	10161	1
+693	obj+	30998	3821	10161	1
+693	pos	3818	10162	1
+693	anim	7738
+694	var	ventB	43
+694	var	ventC	79
+695	var	points	1051
+695	var	timeRemaining	379
+695	obj-	30997	3822	10161	1
+695	obj+	30998	3822	10161	1
+695	pos	3819	10161	1
+697	var	points	1052
+697	chat	GAMEMESSAGE	Your vessel has enough water for 40 more throws.
+697	obj-	30997	3823	10161	1
+697	obj+	30998	3823	10161	1
+697	pos	3820	10161	1
+699	var	points	1053
+699	var	stability	84
+699	obj-	30997	3824	10161	1
+699	obj+	30998	3824	10161	1
+701	var	points	1054
+701	var	timeRemaining	373
+701	obj-	31000	3811	10153	1
+701	obj+	30997	3811	10153	1
+701	obj-	30997	3825	10161	1
+701	obj+	30998	3825	10161	1
+701	pos	3821	10161	1
+703	var	points	1055
+703	obj-	30997	3826	10161	1
+703	obj+	30998	3826	10161	1
+704	var	ventB	44
+704	var	ventC	80
+705	pos	3822	10161	1
+705	anim	-1
+706	pos	3824	10161	1
+707	var	timeRemaining	367
+707	load
+707	obj-	30997	3806	10171	1
+707	obj+	31037	3808	10173	1
+707	obj-	30997	3810	10174	1
+707	obj+	30999	3810	10174	1
+707	obj-	30997	3816	10181	1
+707	obj+	30998	3816	10181	1
+707	obj-	30997	3816	10195	1
+707	obj+	30998	3816	10195	1
+707	obj-	30997	3816	10196	1
+707	obj+	30998	3816	10196	1
+707	obj-	30997	3816	10199	1
+707	obj+	30998	3816	10199	1
+707	obj-	30997	3823	10194	1
+707	obj+	30998	3823	10194	1
+707	obj-	30997	3824	10194	1
+707	obj+	30998	3824	10194	1
+707	obj-	30997	3821	10161	1
+707	obj+	30998	3821	10161	1
+707	obj-	30997	3822	10161	1
+707	obj+	30998	3822	10161	1
+707	obj-	30997	3823	10161	1
+707	obj+	30998	3823	10161	1
+707	obj-	30997	3824	10161	1
+707	obj+	30998	3824	10161	1
+707	obj-	30997	3825	10161	1
+707	obj+	30998	3825	10161	1
+707	obj-	30997	3826	10161	1
+707	obj+	30998	3826	10161	1
+707	obj-	30997	3804	10136	1
+707	obj+	30997	3804	10136	1
+707	obj-	30997	3804	10137	1
+707	obj+	30997	3804	10137	1
+707	obj-	30997	3804	10138	1
+707	obj+	30997	3804	10138	1
+707	obj-	30997	3804	10139	1
+707	obj+	30997	3804	10139	1
+707	obj-	30997	3804	10140	1
+707	obj+	30997	3804	10140	1
+707	obj-	30997	3805	10136	1
+707	obj+	30997	3805	10136	1
+707	obj-	30997	3805	10137	1
+707	obj+	30997	3805	10137	1
+707	obj-	30997	3805	10138	1
+707	obj+	30997	3805	10138	1
+707	obj-	30997	3805	10139	1
+707	obj+	30997	3805	10139	1
+707	obj-	30997	3805	10140	1
+707	obj+	30997	3805	10140	1
+707	obj-	30997	3806	10136	1
+707	obj+	30997	3806	10136	1
+707	obj-	30997	3806	10137	1
+707	obj+	30997	3806	10137	1
+707	obj-	30997	3806	10138	1
+707	obj+	30997	3806	10138	1
+707	obj-	30997	3806	10139	1
+707	obj+	30997	3806	10139	1
+707	obj-	30997	3806	10140	1
+707	obj+	30997	3806	10140	1
+707	obj-	30997	3807	10136	1
+707	obj+	30997	3807	10136	1
+707	obj-	30997	3807	10137	1
+707	obj+	30997	3807	10137	1
+707	obj-	30997	3807	10138	1
+707	obj+	30997	3807	10138	1
+707	obj-	30997	3807	10139	1
+707	obj+	30997	3807	10139	1
+707	obj-	30997	3807	10140	1
+707	obj+	30997	3807	10140	1
+707	obj-	30997	3808	10136	1
+707	obj+	30997	3808	10136	1
+707	obj-	30997	3808	10137	1
+707	obj+	30997	3808	10137	1
+707	obj-	30997	3808	10138	1
+707	obj+	30997	3808	10138	1
+707	obj-	30997	3808	10139	1
+707	obj+	30997	3808	10139	1
+707	obj-	30997	3808	10140	1
+707	obj+	30997	3808	10140	1
+707	obj-	30997	3809	10136	1
+707	obj+	30997	3809	10136	1
+707	obj-	30997	3809	10137	1
+707	obj+	30997	3809	10137	1
+707	obj-	30997	3809	10138	1
+707	obj+	30997	3809	10138	1
+707	obj-	30997	3809	10139	1
+707	obj+	30997	3809	10139	1
+707	obj-	30997	3809	10140	1
+707	obj+	30997	3809	10140	1
+707	obj-	30997	3810	10136	1
+707	obj+	30997	3810	10136	1
+707	obj-	30997	3810	10137	1
+707	obj+	30997	3810	10137	1
+707	obj-	30997	3810	10138	1
+707	obj+	30997	3810	10138	1
+707	obj-	30997	3810	10139	1
+707	obj+	30997	3810	10139	1
+707	obj-	30997	3810	10140	1
+707	obj+	30997	3810	10140	1
+707	obj-	30997	3811	10136	1
+707	obj+	30997	3811	10136	1
+707	obj-	30997	3811	10137	1
+707	obj+	30997	3811	10137	1
+707	obj-	30997	3811	10138	1
+707	obj+	30997	3811	10138	1
+707	obj-	30997	3811	10139	1
+707	obj+	30997	3811	10139	1
+707	obj-	30997	3811	10140	1
+707	obj+	30997	3811	10140	1
+707	obj-	30997	3812	10139	1
+707	obj+	30997	3812	10139	1
+707	obj-	30997	3804	10128	1
+707	obj+	30997	3804	10128	1
+707	obj-	30997	3804	10129	1
+707	obj+	30997	3804	10129	1
+707	obj-	30997	3804	10130	1
+707	obj+	30997	3804	10130	1
+707	obj-	30997	3804	10131	1
+707	obj+	30997	3804	10131	1
+707	obj-	30997	3805	10128	1
+707	obj+	30997	3805	10128	1
+707	obj-	30997	3805	10129	1
+707	obj+	30997	3805	10129	1
+707	obj-	30997	3805	10130	1
+707	obj+	30997	3805	10130	1
+707	obj-	30997	3805	10131	1
+707	obj+	30997	3805	10131	1
+707	obj-	30997	3806	10128	1
+707	obj+	30997	3806	10128	1
+707	obj-	30997	3806	10129	1
+707	obj+	30997	3806	10129	1
+707	obj-	30997	3806	10130	1
+707	obj+	30997	3806	10130	1
+707	obj-	30997	3806	10131	1
+707	obj+	30997	3806	10131	1
+707	obj-	30997	3807	10128	1
+707	obj+	30997	3807	10128	1
+707	obj-	30997	3807	10129	1
+707	obj+	30997	3807	10129	1
+707	obj-	30997	3807	10130	1
+707	obj+	30997	3807	10130	1
+707	obj-	30997	3807	10131	1
+707	obj+	30997	3807	10131	1
+707	obj-	30997	3804	10133	1
+707	obj+	30997	3804	10133	1
+707	obj-	30997	3804	10134	1
+707	obj+	30997	3804	10134	1
+707	obj-	30997	3804	10135	1
+707	obj+	30997	3804	10135	1
+707	obj-	30997	3805	10133	1
+707	obj+	30997	3805	10133	1
+707	obj-	30997	3805	10134	1
+707	obj+	30997	3805	10134	1
+707	obj-	30997	3805	10135	1
+707	obj+	30997	3805	10135	1
+707	obj-	30997	3806	10133	1
+707	obj+	30997	3806	10133	1
+707	obj-	30997	3806	10134	1
+707	obj+	30997	3806	10134	1
+707	obj-	30997	3806	10135	1
+707	obj+	30997	3806	10135	1
+707	obj-	30997	3807	10133	1
+707	obj+	30997	3807	10133	1
+707	obj-	30997	3807	10134	1
+707	obj+	30997	3807	10134	1
+707	obj-	30997	3807	10135	1
+707	obj+	30997	3807	10135	1
+707	obj-	30997	3808	10128	1
+707	obj+	30997	3808	10128	1
+707	obj-	30997	3808	10129	1
+707	obj+	30997	3808	10129	1
+707	obj-	30997	3808	10130	1
+707	obj+	30997	3808	10130	1
+707	obj-	30997	3808	10131	1
+707	obj+	30997	3808	10131	1
+707	obj-	30997	3809	10128	1
+707	obj+	30997	3809	10128	1
+707	obj-	30997	3809	10129	1
+707	obj+	30997	3809	10129	1
+707	obj-	30997	3809	10130	1
+707	obj+	30997	3809	10130	1
+707	obj-	30997	3809	10131	1
+707	obj+	30997	3809	10131	1
+707	obj-	30997	3810	10128	1
+707	obj+	30997	3810	10128	1
+707	obj-	30997	3810	10129	1
+707	obj+	30997	3810	10129	1
+707	obj-	30997	3810	10130	1
+707	obj+	30997	3810	10130	1
+707	obj-	30997	3810	10131	1
+707	obj+	30997	3810	10131	1
+707	obj-	30997	3811	10128	1
+707	obj+	30997	3811	10128	1
+707	obj-	30997	3811	10129	1
+707	obj+	30997	3811	10129	1
+707	obj-	30997	3811	10130	1
+707	obj+	30997	3811	10130	1
+707	obj-	30997	3811	10131	1
+707	obj+	30997	3811	10131	1
+707	obj-	30997	3808	10133	1
+707	obj+	30997	3808	10133	1
+707	obj-	30997	3808	10134	1
+707	obj+	30997	3808	10134	1
+707	obj-	30997	3808	10135	1
+707	obj+	30997	3808	10135	1
+707	obj-	30997	3809	10133	1
+707	obj+	30997	3809	10133	1
+707	obj-	30997	3809	10134	1
+707	obj+	30997	3809	10134	1
+707	obj-	30997	3809	10135	1
+707	obj+	30997	3809	10135	1
+707	obj-	30997	3810	10133	1
+707	obj+	30997	3810	10133	1
+707	obj-	30997	3810	10134	1
+707	obj+	30997	3810	10134	1
+707	obj-	30997	3810	10135	1
+707	obj+	30997	3810	10135	1
+707	obj-	30997	3811	10133	1
+707	obj+	30997	3811	10133	1
+707	obj-	30997	3811	10134	1
+707	obj+	30997	3811	10134	1
+707	obj-	30997	3811	10135	1
+707	obj+	30997	3811	10135	1
+707	pos	3826	10161	1
+708	pos	3829	10161	1
+709	pos	3830	10157	1
+710	chat	SPAM	You swing your pick at the rock.
+710	pos	3829	10157	1
+710	anim	7139
+711	obj-	30998	3816	10181	1
+711	obj+	30999	3816	10181	1
+712	chat	GAMEMESSAGE	You manage to clear the blockage.
+712	var	points	1105
+712	xp	5174787	89	89
+712	obj-	31044	3829	10156	1
+712	obj+	31043	3829	10156	1
+712	anim	-1
+713	var	timeRemaining	361
+713	var	chamberStatus	3
+714	var	ventB	45
+714	var	ventC	79
+714	pos	3830	10157	1
+715	pos	3830	10159	1
+716	pos	3830	10160	1
+717	pos	3827	10161	1
+718	obj-	30997	3794	10155	1
+718	obj+	30997	3794	10155	1
+718	obj-	30997	3793	10155	1
+718	obj+	30997	3793	10155	1
+718	obj-	30997	3792	10155	1
+718	obj+	30997	3792	10155	1
+718	pos	3826	10161	1
+719	var	timeRemaining	355
+719	pos	3824	10161	1
+720	pos	3822	10161	1
+721	pos	3820	10161	1
+722	obj-	30997	3791	10155	1
+722	obj+	30997	3791	10155	1
+722	obj-	30997	3790	10155	1
+722	obj+	30997	3790	10155	1
+722	obj-	30997	3789	10155	1
+722	obj+	30997	3789	10155	1
+722	obj-	30997	3787	10152	1
+722	obj+	30997	3787	10152	1
+722	obj-	30997	3787	10151	1
+722	obj+	30997	3787	10151	1
+722	obj-	30997	3787	10150	1
+722	obj+	30997	3787	10150	1
+722	obj-	30997	3787	10149	1
+722	obj+	30997	3787	10149	1
+722	pos	3818	10161	1
+723	pos	3815	10161	1
+724	var	stability	82
+724	var	ventB	46
+724	var	ventC	78
+724	pos	3813	10163	1
+725	var	timeRemaining	349
+725	pos	3813	10165	1
+726	obj-	30998	3816	10195	1
+726	obj+	30999	3816	10195	1
+726	obj-	30998	3816	10196	1
+726	obj+	30999	3816	10196	1
+726	obj-	30998	3816	10199	1
+726	obj+	30999	3816	10199	1
+726	obj-	30998	3823	10194	1
+726	obj+	30998	3823	10194	1
+726	obj-	30998	3824	10194	1
+726	obj+	30998	3824	10194	1
+726	pos	3812	10166	1
+727	pos	3812	10168	1
+728	pos	3811	10169	1
+729	pos	3811	10172	1
+730	var	points	1106
+730	obj-	30997	3810	10173	1
+730	obj+	30998	3810	10173	1
+730	pos	3812	10173	1
+730	anim	7738
+731	var	timeRemaining	343
+732	pos	3811	10173	1
+732	anim	-1
+733	chat	SPAM	You swing your pick at the rock.
+733	pos	3810	10173	1
+733	anim	7139
+734	var	ventB	47
+734	var	ventC	77
+734	chat	SPAM	You chip off a part of the boulder.
+734	var	points	1107
+734	xp	5174792	89	89
+737	var	timeRemaining	337
+737	xp	5174792	89	92
+737	obj-	30998	3823	10194	1
+737	obj+	30999	3823	10194	1
+737	anim	7138
+738	npc-	44954	7817	3825	10186	1
+739	obj-	30998	3824	10194	1
+739	obj+	30999	3824	10194	1
+740	chat	SPAM	You swing your pick at the rock.
+740	anim	7139
+741	chat	SPAM	You chip off a part of the boulder.
+741	var	points	1108
+741	xp	5174797	89	92
+743	var	timeRemaining	331
+744	var	ventB	48
+744	var	ventC	76
+744	chat	SPAM	You chip off a part of the boulder.
+744	var	points	1109
+744	xp	5174802	89	92
+744	obj-	30999	3810	10174	1
+744	obj+	31000	3810	10174	1
+747	chat	SPAM	You chip off a part of the boulder.
+747	var	points	1110
+747	xp	5174807	89	92
+749	var	timeRemaining	325
+750	chat	SPAM	You chip off a part of the boulder.
+750	var	points	1111
+750	xp	5174812	89	92
+753	chat	SPAM	You chip off a part of the boulder.
+753	var	points	1112
+753	xp	5174817	89	92
+754	var	ventB	49
+754	var	ventC	75
+754	obj-	31000	3810	10174	1
+754	obj+	30997	3810	10174	1
+755	var	timeRemaining	319
+756	chat	SPAM	You chip off a part of the boulder.
+756	var	points	1113
+756	xp	5174823	89	92
+759	chat	SPAM	You mine out one Mithril ore fragment.
+759	var	points	1157
+759	xp	5174884	89	92
+760	npc+	46442	7817	3810	10175	1
+761	var	timeRemaining	313
+762	chat	SPAM	You mine out one Mithril ore fragment.
+762	var	points	1201
+762	chat	SPAM	You mine out some Pyrophosphite alongside the fragment.
+762	xp	5174946	89	92
+764	var	ventB	50
+764	var	ventC	74
+765	chat	SPAM	You chip off a part of the boulder.
+765	var	points	1202
+765	xp	5174951	89	92
+766	hit	0	12
+767	var	timeRemaining	307
+767	obj-	30998	3821	10161	1
+767	obj+	30999	3821	10161	1
+769	obj-	30998	3822	10161	1
+769	obj+	30999	3822	10161	1
+771	chat	SPAM	You chip off a part of the boulder.
+771	var	points	1203
+771	xp	5174956	89	92
+771	obj-	30998	3823	10161	1
+771	obj+	30999	3823	10161	1
+772	hit	0	12
+773	var	timeRemaining	301
+773	obj-	30998	3824	10161	1
+773	obj+	30999	3824	10161	1
+774	chat	SPAM	You chip off a part of the boulder.
+774	var	points	1204
+774	xp	5174961	89	92
+775	obj-	30998	3825	10161	1
+775	obj+	30999	3825	10161	1
+776	obj-	30999	3816	10181	1
+776	obj+	31000	3816	10181	1
+777	chat	SPAM	You chip off a part of the boulder.
+777	var	points	1205
+777	xp	5174966	89	92
+777	obj-	30998	3826	10161	1
+777	obj+	30999	3826	10161	1
+778	hit	0	12
+779	var	timeRemaining	295
+780	chat	SPAM	You chip off a part of the boulder.
+780	var	points	1206
+780	xp	5174971	89	92
+783	chat	SPAM	You chip off a part of the boulder.
+783	var	points	1207
+783	xp	5174976	89	92
+784	var	ventB	51
+784	var	ventC	73
+784	hit	0	12
+785	var	timeRemaining	289
+785	obj-	30999	3816	10195	1
+785	obj+	31000	3816	10195	1
+786	obj-	31000	3816	10181	1
+786	obj+	30997	3816	10181	1
+787	obj-	30999	3816	10196	1
+787	obj+	31000	3816	10196	1
+788	chat	SPAM	You chip off a part of the boulder.
+788	var	points	1208
+788	xp	5174981	89	92
+790	chat	SPAM	You chip off a part of the boulder.
+790	var	points	1209
+790	hit	0	12
+790	xp	5174986	89	92
+791	var	timeRemaining	283
+791	obj-	30999	3816	10199	1
+791	obj+	31000	3816	10199	1
+793	chat	SPAM	You chip off a part of the boulder.
+793	var	points	1210
+793	xp	5174991	89	92
+794	var	ventB	52
+794	var	ventC	72
+795	obj-	31000	3816	10195	1
+795	obj+	30997	3816	10195	1
+796	chat	SPAM	You chip off a part of the boulder.
+796	var	points	1211
+796	hit	0	12
+796	xp	5174997	89	92
+797	var	timeRemaining	277
+797	obj-	31000	3816	10196	1
+797	obj+	30997	3816	10196	1
+799	chat	SPAM	You chip off a part of the boulder.
+799	var	points	1212
+799	xp	5175002	89	92
+801	obj-	31000	3816	10199	1
+801	obj+	30997	3816	10199	1
+802	chat	SPAM	You mine out one Adamantite ore fragment.
+802	var	points	1267
+802	hit	1	16
+802	xp	5175104	89	92
+802	obj-	30999	3823	10194	1
+802	obj+	31000	3823	10194	1
+803	var	timeRemaining	271
+804	var	ventB	53
+804	var	ventC	71
+804	obj-	30999	3824	10194	1
+804	obj+	31000	3824	10194	1
+804	obj-	30998	3810	10173	1
+804	obj+	30999	3810	10173	1
+805	chat	SPAM	You chip off a part of the boulder.
+805	var	points	1268
+805	xp	5175109	89	92
+808	chat	SPAM	You chip off a part of the boulder.
+808	var	points	1269
+808	hit	1	16
+808	xp	5175114	89	92
+809	var	timeRemaining	265
+811	chat	SPAM	You chip off a part of the boulder.
+811	var	points	1270
+811	xp	5175119	89	92
+812	obj-	31000	3823	10194	1
+812	obj+	30997	3823	10194	1
+814	var	ventB	54
+814	var	ventC	70
+814	chat	SPAM	You chip off a part of the boulder.
+814	var	points	1271
+814	hit	1	16
+814	xp	5175125	89	92
+814	obj-	31000	3824	10194	1
+814	obj+	30997	3824	10194	1
+815	var	timeRemaining	259
+817	chat	SPAM	You chip off a part of the boulder.
+817	var	points	1272
+817	xp	5175130	89	92
+820	chat	SPAM	You mine out one Runite ore fragment.
+820	var	points	1342
+820	hit	0	12
+820	xp	5175283	89	92
+821	var	timeRemaining	253
+822	xp	5175283	89	91
+823	chat	SPAM	You chip off a part of the boulder.
+823	var	points	1343
+823	xp	5175288	89	91
+824	var	ventB	55
+824	var	ventC	69
+825	chat	SPAM	You chip off a part of the boulder.
+825	var	points	1344
+825	xp	5175294	89	91
+826	hit	0	12
+827	var	timeRemaining	247
+827	chat	SPAM	You chip off a part of the boulder.
+827	var	points	1345
+827	xp	5175299	89	91
+830	chat	SPAM	You chip off a part of the boulder.
+830	var	points	1346
+830	xp	5175304	89	91
+832	hit	0	12
+832	obj-	30999	3821	10161	1
+832	obj+	31000	3821	10161	1
+833	var	timeRemaining	241
+833	chat	SPAM	You mine out one Runite ore fragment.
+833	var	points	1416
+833	xp	5175457	89	91
+834	var	ventB	56
+834	var	ventC	68
+834	obj-	30999	3822	10161	1
+834	obj+	31000	3822	10161	1
+836	chat	SPAM	You chip off a part of the boulder.
+836	var	points	1417
+836	xp	5175463	89	91
+836	obj-	30999	3823	10161	1
+836	obj+	31000	3823	10161	1
+838	hit	0	12
+838	obj-	30999	3824	10161	1
+838	obj+	31000	3824	10161	1
+839	var	timeRemaining	235
+839	chat	SPAM	You chip off a part of the boulder.
+839	var	points	1418
+839	npc+	47234	7813	3808	10173	1
+839	xp	5175468	89	91
+839	obj-	31037	3808	10173	1
+839	obj+	30997	3806	10171	1
+839	obj-	30997	3808	10171	1
+839	obj+	30997	3808	10171	1
+839	obj-	30997	3808	10172	1
+839	obj+	30997	3808	10172	1
+839	obj-	30997	3808	10173	1
+839	obj+	30997	3808	10173	1
+839	obj-	30997	3808	10174	1
+839	obj+	30997	3808	10174	1
+839	obj-	30997	3809	10171	1
+839	obj+	30997	3809	10171	1
+839	obj-	30997	3809	10172	1
+839	obj+	30997	3809	10172	1
+839	obj-	30997	3809	10173	1
+839	obj+	30997	3809	10173	1
+839	obj-	30997	3809	10174	1
+839	obj+	30997	3809	10174	1
+839	obj-	30997	3806	10172	1
+839	obj+	30997	3806	10172	1
+839	obj-	30997	3806	10173	1
+839	obj+	30997	3806	10173	1
+839	obj-	30997	3806	10174	1
+839	obj+	30997	3806	10174	1
+839	obj-	30997	3807	10171	1
+839	obj+	30997	3807	10171	1
+839	obj-	30997	3807	10172	1
+839	obj+	30997	3807	10172	1
+839	obj-	30997	3807	10173	1
+839	obj+	30997	3807	10173	1
+839	obj-	30997	3807	10174	1
+839	obj+	30997	3807	10174	1
+839	anim	-1
+840	obj-	30999	3825	10161	1
+840	obj+	31000	3825	10161	1
+841	pos	3811	10173	1
+842	npc-	47234	7813	3808	10173	1
+842	npc+	47286	7814	3808	10173	1
+842	obj-	31000	3821	10161	1
+842	obj+	30997	3821	10161	1
+842	obj-	30999	3826	10161	1
+842	obj+	31000	3826	10161	1
+842	pos	3812	10174	1
+843	pos	3812	10176	1
+844	var	points	1419
+844	chat	GAMEMESSAGE	Your vessel has enough water for 35 more throws.
+844	var	ventB	57
+844	var	ventC	67
+844	obj-	31000	3822	10161	1
+844	obj+	30997	3822	10161	1
+844	obj-	30997	3812	10180	1
+844	obj+	30998	3812	10180	1
+844	pos	3812	10178	1
+844	anim	7738
+845	var	timeRemaining	229
+845	hit	0	12
+846	var	points	1420
+846	obj-	31000	3823	10161	1
+846	obj+	30997	3823	10161	1
+846	obj-	30997	3812	10181	1
+846	obj+	30998	3812	10181	1
+846	pos	3812	10179	1
+848	var	points	1421
+848	obj-	31000	3824	10161	1
+848	obj+	30997	3824	10161	1
+848	obj-	30997	3812	10182	1
+848	obj+	30998	3812	10182	1
+850	obj-	31000	3825	10161	1
+850	obj+	30997	3825	10161	1
+850	pos	3812	10180	1
+850	anim	-1
+851	var	timeRemaining	223
+851	pos	3812	10181	1
+852	hit	0	12
+852	obj-	31000	3826	10161	1
+852	obj+	30997	3826	10161	1
+852	pos	3812	10184	1
+853	pos	3810	10187	1
+854	var	points	1422
+854	var	ventB	58
+854	var	ventC	66
+854	obj-	30997	3810	10190	1
+854	obj+	30998	3810	10190	1
+854	pos	3810	10188	1
+854	anim	7738
+856	var	points	1423
+856	obj-	30997	3810	10191	1
+856	obj+	30998	3810	10191	1
+856	pos	3810	10189	1
+857	var	timeRemaining	217
+858	var	points	1424
+858	chat	GAMEMESSAGE	Your vessel has enough water for 30 more throws.
+858	load
+858	obj-	30997	3810	10174	1
+858	obj+	30997	3810	10174	1
+858	obj-	30997	3816	10181	1
+858	obj+	30997	3816	10181	1
+858	obj-	30997	3816	10195	1
+858	obj+	30997	3816	10195	1
+858	obj-	30997	3816	10196	1
+858	obj+	30997	3816	10196	1
+858	obj-	30997	3816	10199	1
+858	obj+	30997	3816	10199	1
+858	obj-	30997	3823	10194	1
+858	obj+	30997	3823	10194	1
+858	obj-	30997	3824	10194	1
+858	obj+	30997	3824	10194	1
+858	obj-	30997	3821	10161	1
+858	obj+	30997	3821	10161	1
+858	obj-	30997	3826	10161	1
+858	obj+	30997	3826	10161	1
+858	obj-	31044	3829	10156	1
+858	obj+	31043	3829	10156	1
+858	obj-	30997	3810	10173	1
+858	obj+	30999	3810	10173	1
+858	obj-	30997	3812	10180	1
+858	obj+	30998	3812	10180	1
+858	obj-	30997	3812	10181	1
+858	obj+	30998	3812	10181	1
+858	obj-	30997	3812	10182	1
+858	obj+	30998	3812	10182	1
+858	obj-	30997	3810	10190	1
+858	obj+	30998	3810	10190	1
+858	obj-	30997	3810	10191	1
+858	obj+	30998	3810	10191	1
+858	obj-	30997	3810	10192	1
+858	obj+	30998	3810	10192	1
+858	pos	3810	10190	1
+860	var	points	1425
+860	obj-	30997	3810	10193	1
+860	obj+	30998	3810	10193	1
+862	pos	3810	10191	1
+862	anim	-1
+863	var	timeRemaining	211
+863	pos	3810	10192	1
+864	pos	3810	10195	1
+865	pos	3809	10198	1
+866	var	points	1426
+866	obj-	30997	3809	10200	1
+866	obj+	30998	3809	10200	1
+866	pos	3809	10199	1
+866	anim	7738
+868	anim	-1
+869	var	timeRemaining	205
+869	pos	3809	10200	1
+871	npc-	47286	7814	3808	10199	1
+871	obj-	30997	3807	10200	1
+871	obj+	31038	3808	10201	1
+873	chat	SPAM	You swing your pick at the rock.
+873	anim	7139
+874	var	stability	83
+874	var	ventB	59
+874	var	ventC	65
+875	var	timeRemaining	199
+877	chat	SPAM	You mine out one Adamantite ore fragment.
+877	var	points	1481
+877	xp	5175570	89	91
+880	chat	SPAM	You mine out one Adamantite ore fragment.
+880	var	points	1536
+880	xp	5175673	89	91
+881	var	timeRemaining	193
+881	hit	17	16
+883	chat	SPAM	You chip off a part of the boulder.
+883	var	points	1537
+883	xp	5175678	89	91
+884	var	ventB	60
+884	var	ventC	64
+887	var	timeRemaining	187
+888	chat	SPAM	You mine out one Gold ore fragment.
+888	var	points	1571
+888	xp	5175719	89	91
+890	chat	SPAM	You chip off a part of the boulder.
+890	var	points	1572
+890	xp	5175724	89	91
+893	var	timeRemaining	181
+893	chat	SPAM	You mine out one Coal fragment.
+893	var	points	1597
+893	xp	5175755	89	91
+896	chat	SPAM	You mine out one Runite ore fragment.
+896	var	points	1667
+896	xp	5175908	89	91
+898	chat	SPAM	You chip off a part of the boulder.
+898	var	points	1668
+898	xp	5175913	89	91
+899	var	timeRemaining	175
+901	chat	SPAM	You chip off a part of the boulder.
+901	var	points	1669
+901	xp	5175918	89	91
+904	var	ventB	62
+904	var	ventC	62
+904	chat	SPAM	You mine out one Gold ore fragment.
+904	var	points	1703
+904	chat	SPAM	You mine out some Calcite alongside the fragment.
+904	xp	5175959	89	91
+905	var	timeRemaining	169
+906	npc-	46442	7817	3810	10175	1
+907	chat	SPAM	You chip off a part of the boulder.
+907	var	points	1704
+907	xp	5175965	89	91
+911	var	timeRemaining	163
+913	chat	SPAM	You chip off a part of the boulder.
+913	var	points	1705
+913	xp	5175970	89	91
+914	var	ventB	64
+914	var	ventC	60
+915	npc+	48042	7817	3813	10197	1
+916	chat	SPAM	You chip off a part of the boulder.
+916	var	points	1706
+916	xp	5175975	89	91
+917	var	timeRemaining	157
+918	obj-	30998	3812	10180	1
+918	obj+	30999	3812	10180	1
+919	chat	SPAM	You mine out one Runite ore fragment.
+919	var	points	1776
+919	chat	SPAM	You mine out some Numulite alongside the fragment.
+919	xp	5176128	89	91
+920	obj-	30998	3812	10181	1
+920	obj+	30999	3812	10181	1
+921	chat	SPAM	You chip off a part of the boulder.
+921	var	points	1777
+921	xp	5176134	89	91
+922	hit	1	16
+922	xp	5176134	89	90
+922	obj-	30998	3812	10182	1
+922	obj+	30999	3812	10182	1
+923	var	timeRemaining	151
+924	var	ventB	66
+924	var	ventC	58
+927	chat	SPAM	You chip off a part of the boulder.
+927	var	points	1778
+927	xp	5176139	89	90
+928	hit	1	16
+928	obj-	30998	3810	10190	1
+928	obj+	30999	3810	10190	1
+929	var	timeRemaining	145
+930	obj-	30998	3810	10191	1
+930	obj+	30999	3810	10191	1
+932	obj-	30998	3810	10192	1
+932	obj+	30999	3810	10192	1
+933	chat	SPAM	You chip off a part of the boulder.
+933	var	points	1779
+933	xp	5176144	89	90
+934	var	ventB	68
+934	var	ventC	57
+934	hit	1	16
+934	obj-	30998	3810	10193	1
+934	obj+	30999	3810	10193	1
+935	var	timeRemaining	139
+936	chat	SPAM	You chip off a part of the boulder.
+936	var	points	1780
+936	xp	5176149	89	90
+939	chat	SPAM	You chip off a part of the boulder.
+939	var	points	1781
+939	xp	5176154	89	90
+940	hit	0	12
+940	obj-	30998	3809	10200	1
+940	obj+	30999	3809	10200	1
+941	var	timeRemaining	133
+942	chat	SPAM	You mine out one Adamantite ore fragment.
+942	var	points	1836
+942	xp	5176256	89	90
+944	var	ventB	70
+944	var	ventC	56
+946	hit	0	12
+947	var	timeRemaining	127
+948	chat	SPAM	You chip off a part of the boulder.
+948	var	points	1837
+948	xp	5176262	89	90
+951	chat	SPAM	You chip off a part of the boulder.
+951	var	points	1838
+951	xp	5176267	89	90
+952	hit	0	12
+953	var	timeRemaining	121
+954	var	ventB	72
+954	var	ventC	55
+954	chat	SPAM	You chip off a part of the boulder.
+954	var	points	1839
+954	xp	5176272	89	90
+958	hit	0	12
+959	var	timeRemaining	115
+960	chat	SPAM	You chip off a part of the boulder.
+960	var	points	1840
+960	xp	5176277	89	90
+962	chat	SPAM	You chip off a part of the boulder.
+962	var	points	1841
+962	xp	5176282	89	90
+964	var	ventB	74
+964	var	ventC	54
+964	chat	SPAM	You chip off a part of the boulder.
+964	var	points	1842
+964	hit	0	12
+964	xp	5176287	89	90
+965	var	timeRemaining	109
+966	chat	SPAM	You chip off a part of the boulder.
+966	var	points	1843
+966	xp	5176292	89	90
+969	chat	SPAM	You mine out one Mithril ore fragment.
+969	var	points	1887
+969	xp	5176354	89	90
+970	hit	0	12
+971	var	timeRemaining	103
+974	var	stability	82
+974	var	ventB	76
+974	var	ventC	53
+975	chat	SPAM	You mine out one Gold ore fragment.
+975	var	points	1921
+975	chat	SPAM	You mine out some Numulite alongside the fragment.
+975	xp	5176395	89	90
+976	hit	1	16
+977	var	timeRemaining	97
+978	chat	SPAM	You chip off a part of the boulder.
+978	var	points	1922
+978	xp	5176400	89	90
+981	chat	SPAM	You mine out one Coal fragment.
+981	var	points	1947
+981	chat	SPAM	You mine out some Pyrophosphite alongside the fragment.
+981	xp	5176430	89	90
+982	hit	0	12
+983	var	timeRemaining	91
+983	obj-	30999	3812	10180	1
+983	obj+	31000	3812	10180	1
+984	var	ventB	78
+984	var	ventC	52
+984	chat	SPAM	You mine out one Gold ore fragment.
+984	var	points	1981
+984	xp	5176471	89	90
+985	obj-	30999	3812	10181	1
+985	obj+	31000	3812	10181	1
+986	chat	SPAM	You chip off a part of the boulder.
+986	var	points	1982
+986	xp	5176477	89	90
+987	obj-	30999	3812	10182	1
+987	obj+	31000	3812	10182	1
+988	hit	0	12
+989	var	timeRemaining	85
+989	chat	SPAM	You mine out one Runite ore fragment.
+989	var	points	2052
+989	xp	5176630	89	90
+992	chat	SPAM	You mine out one Runite ore fragment.
+992	var	points	2122
+992	xp	5176784	89	90
+993	obj-	31000	3812	10180	1
+993	obj+	30997	3812	10180	1
+993	obj-	30999	3810	10190	1
+993	obj+	31000	3810	10190	1
+994	var	ventB	80
+994	var	ventC	51
+994	chat	SPAM	You chip off a part of the boulder.
+994	var	points	2123
+994	hit	1	16
+994	xp	5176789	89	90
+995	var	timeRemaining	79
+995	obj-	31000	3812	10181	1
+995	obj+	30997	3812	10181	1
+995	obj-	30999	3810	10191	1
+995	obj+	31000	3810	10191	1
+997	chat	SPAM	You chip off a part of the boulder.
+997	var	points	2124
+997	xp	5176794	89	90
+997	obj-	31000	3812	10182	1
+997	obj+	30997	3812	10182	1
+997	obj-	30999	3810	10192	1
+997	obj+	31000	3810	10192	1
+999	var	stability	80
+999	obj-	30999	3810	10193	1
+999	obj+	31000	3810	10193	1
+1000	chat	SPAM	You chip off a part of the boulder.
+1000	var	points	2125
+1000	hit	1	16
+1000	xp	5176799	89	90
+1001	var	timeRemaining	73
+1002	chat	SPAM	You chip off a part of the boulder.
+1002	var	points	2126
+1002	xp	5176804	89	90
+1003	obj-	31000	3810	10190	1
+1003	obj+	30997	3810	10190	1
+1004	var	ventB	82
+1004	var	ventC	50
+1005	chat	SPAM	You chip off a part of the boulder.
+1005	var	points	2127
+1005	xp	5176809	89	90
+1005	obj-	31000	3810	10191	1
+1005	obj+	30997	3810	10191	1
+1005	obj-	30999	3809	10200	1
+1005	obj+	31000	3809	10200	1
+1006	hit	0	12
+1007	var	timeRemaining	67
+1007	obj-	31000	3810	10192	1
+1007	obj+	30997	3810	10192	1
+1008	chat	SPAM	You mine out one Gold ore fragment.
+1008	var	points	2161
+1008	chat	SPAM	You mine out some Pyrophosphite alongside the fragment.
+1008	xp	5176850	89	90
+1009	obj-	31000	3810	10193	1
+1009	obj+	30997	3810	10193	1
+1010	chat	SPAM	You chip off a part of the boulder.
+1010	var	points	2162
+1010	xp	5176856	89	90
+1012	hit	0	12
+1013	var	timeRemaining	61
+1013	obj-	30997	3810	10174	1
+1013	obj+	30997	3810	10174	1
+1013	obj-	30999	3810	10173	1
+1013	obj+	30997	3810	10173	1
+1013	obj-	30997	3806	10171	1
+1013	obj+	30997	3806	10171	1
+1013	obj-	30997	3806	10172	1
+1013	obj+	30997	3806	10172	1
+1013	obj-	30997	3806	10173	1
+1013	obj+	30997	3806	10173	1
+1013	obj-	30997	3806	10174	1
+1013	obj+	30997	3806	10174	1
+1013	obj-	30997	3807	10171	1
+1013	obj+	30997	3807	10171	1
+1013	obj-	30997	3807	10172	1
+1013	obj+	30997	3807	10172	1
+1013	obj-	30997	3807	10173	1
+1013	obj+	30997	3807	10173	1
+1013	obj-	30997	3807	10174	1
+1013	obj+	30997	3807	10174	1
+1013	obj-	31044	3814	10173	1
+1013	obj+	31044	3814	10173	1
+1013	obj-	30997	3808	10171	1
+1013	obj+	30997	3808	10171	1
+1013	obj-	30997	3808	10172	1
+1013	obj+	30997	3808	10172	1
+1013	obj-	30997	3808	10173	1
+1013	obj+	30997	3808	10173	1
+1013	obj-	30997	3808	10174	1
+1013	obj+	30997	3808	10174	1
+1013	obj-	30997	3809	10171	1
+1013	obj+	30997	3809	10171	1
+1013	obj-	30997	3809	10172	1
+1013	obj+	30997	3809	10172	1
+1013	obj-	30997	3809	10173	1
+1013	obj+	30997	3809	10173	1
+1013	obj-	30997	3809	10174	1
+1013	obj+	30997	3809	10174	1
+1013	anim	-1
+1014	var	ventB	84
+1014	var	ventC	49
+1014	pos	3809	10199	1
+1015	obj-	31000	3809	10200	1
+1015	obj+	30997	3809	10200	1
+1015	pos	3809	10197	1
+1016	var	points	2163
+1016	obj-	30997	3809	10193	1
+1016	obj+	30998	3809	10193	1
+1016	pos	3809	10195	1
+1016	anim	7738
+1018	var	points	2164
+1018	obj-	30997	3809	10192	1
+1018	obj+	30998	3809	10192	1
+1018	pos	3809	10194	1
+1019	var	timeRemaining	55
+1019	hit	0	12
+1020	var	points	2165
+1020	chat	GAMEMESSAGE	Your vessel has enough water for 25 more throws.
+1020	obj-	30997	3809	10191	1
+1020	obj+	30998	3809	10191	1
+1021	obj-	30997	3821	10161	1
+1021	obj+	30997	3821	10161	1
+1021	obj-	30997	3826	10161	1
+1021	obj+	30997	3826	10161	1
+1021	obj-	30997	3822	10161	1
+1021	obj+	30997	3822	10161	1
+1021	obj-	30997	3823	10161	1
+1021	obj+	30997	3823	10161	1
+1021	obj-	30997	3824	10161	1
+1021	obj+	30997	3824	10161	1
+1021	obj-	30997	3825	10161	1
+1021	obj+	30997	3825	10161	1
+1022	var	points	2166
+1022	xp	5176856	89	89
+1022	obj-	30997	3809	10190	1
+1022	obj+	30998	3809	10190	1
+1022	pos	3809	10193	1
+1024	chat	GAMEMESSAGE	The volcano is going to erupt soon!
+1024	var	stability	5
+1024	var	phase	3
+1024	hit	0	12
+1024	anim	-1
+1025	var	timeRemaining	49
+1025	pos	3809	10191	1
+1026	pos	3810	10188	1
+1027	pos	3813	10186	1
+1028	obj-	31043	3829	10156	1
+1028	obj+	31043	3829	10156	1
+1028	obj-	30997	3794	10155	1
+1028	obj+	30997	3794	10155	1
+1028	obj-	30997	3793	10155	1
+1028	obj+	30997	3793	10155	1
+1028	obj-	30997	3792	10155	1
+1028	obj+	30997	3792	10155	1
+1028	obj-	30997	3805	10152	1
+1028	obj+	30997	3805	10152	1
+1028	obj-	30997	3805	10153	1
+1028	obj+	30997	3805	10153	1
+1028	obj-	30997	3806	10152	1
+1028	obj+	30997	3806	10152	1
+1028	obj-	30997	3806	10153	1
+1028	obj+	30997	3806	10153	1
+1028	obj-	30997	3807	10152	1
+1028	obj+	30997	3807	10152	1
+1028	obj-	30997	3807	10153	1
+1028	obj+	30997	3807	10153	1
+1028	obj-	30997	3808	10152	1
+1028	obj+	30997	3808	10152	1
+1028	obj-	30997	3808	10153	1
+1028	obj+	30997	3808	10153	1
+1028	obj-	30997	3809	10152	1
+1028	obj+	30997	3809	10152	1
+1028	obj-	30997	3809	10153	1
+1028	obj+	30997	3809	10153	1
+1028	obj-	30997	3810	10152	1
+1028	obj+	30997	3810	10152	1
+1028	obj-	30997	3810	10153	1
+1028	obj+	30997	3810	10153	1
+1028	obj-	30997	3811	10152	1
+1028	obj+	30997	3811	10152	1
+1028	obj-	30997	3811	10153	1
+1028	obj+	30997	3811	10153	1
+1028	pos	3815	10185	1
+1029	pos	3816	10183	1
+1030	var	points	2167
+1030	obj-	30997	3816	10181	1
+1030	obj+	30998	3816	10181	1
+1030	pos	3816	10182	1
+1030	anim	7738
+1031	var	timeRemaining	43
+1032	hit	0	12
+1032	anim	-1
+1033	pos	3816	10180	1
+1034	obj-	30997	3805	10148	1
+1034	obj+	30997	3805	10148	1
+1034	obj-	30997	3805	10149	1
+1034	obj+	30997	3805	10149	1
+1034	obj-	30997	3805	10150	1
+1034	obj+	30997	3805	10150	1
+1034	obj-	30997	3805	10151	1
+1034	obj+	30997	3805	10151	1
+1034	obj-	30997	3806	10148	1
+1034	obj+	30997	3806	10148	1
+1034	obj-	30997	3806	10149	1
+1034	obj+	30997	3806	10149	1
+1034	obj-	30997	3806	10150	1
+1034	obj+	30997	3806	10150	1
+1034	obj-	30997	3806	10151	1
+1034	obj+	30997	3806	10151	1
+1034	obj-	30997	3807	10148	1
+1034	obj+	30997	3807	10148	1
+1034	obj-	30997	3807	10149	1
+1034	obj+	30997	3807	10149	1
+1034	obj-	30997	3807	10150	1
+1034	obj+	30997	3807	10150	1
+1034	obj-	30997	3807	10151	1
+1034	obj+	30997	3807	10151	1
+1034	obj-	30997	3811	10147	1
+1034	obj+	30997	3811	10147	1
+1034	obj-	30997	3808	10148	1
+1034	obj+	30997	3808	10148	1
+1034	obj-	30997	3808	10149	1
+1034	obj+	30997	3808	10149	1
+1034	obj-	30997	3808	10150	1
+1034	obj+	30997	3808	10150	1
+1034	obj-	30997	3808	10151	1
+1034	obj+	30997	3808	10151	1
+1034	obj-	30997	3809	10148	1
+1034	obj+	30997	3809	10148	1
+1034	obj-	30997	3809	10149	1
+1034	obj+	30997	3809	10149	1
+1034	obj-	30997	3809	10150	1
+1034	obj+	30997	3809	10150	1
+1034	obj-	30997	3809	10151	1
+1034	obj+	30997	3809	10151	1
+1034	obj-	30997	3810	10148	1
+1034	obj+	30997	3810	10148	1
+1034	obj-	30997	3810	10149	1
+1034	obj+	30997	3810	10149	1
+1034	obj-	30997	3810	10150	1
+1034	obj+	30997	3810	10150	1
+1034	obj-	30997	3810	10151	1
+1034	obj+	30997	3810	10151	1
+1034	obj-	30997	3811	10148	1
+1034	obj+	30997	3811	10148	1
+1034	obj-	30997	3811	10149	1
+1034	obj+	30997	3811	10149	1
+1034	obj-	30997	3811	10150	1
+1034	obj+	30997	3811	10150	1
+1034	obj-	30997	3811	10151	1
+1034	obj+	30997	3811	10151	1
+1034	pos	3816	10177	1
+1035	obj-	30997	3791	10155	1
+1035	obj+	30997	3791	10155	1
+1035	obj-	30997	3790	10155	1
+1035	obj+	30997	3790	10155	1
+1035	obj-	30997	3789	10155	1
+1035	obj+	30997	3789	10155	1
+1035	obj-	30997	3787	10152	1
+1035	obj+	30997	3787	10152	1
+1035	obj-	30997	3787	10151	1
+1035	obj+	30997	3787	10151	1
+1035	obj-	30997	3787	10150	1
+1035	obj+	30997	3787	10150	1
+1035	obj-	30997	3787	10149	1
+1035	obj+	30997	3787	10149	1
+1035	pos	3816	10176	1
+1036	pos	3815	10175	1
+1037	chat	MESBOX	The mine is collapsing! You have better things to be doing, like getting out!
+1037	var	timeRemaining	37
+1037	pos	3814	10174	1
+1039	pos	3813	10174	1
+1040	pos	3812	10173	1
+1041	pos	3811	10171	1
+1042	pos	3811	10169	1
+1043	var	timeRemaining	31
+1043	pos	3811	10167	1
+1044	pos	3813	10166	1
+1045	pos	3813	10165	1
+1046	pos	3813	10163	1
+1047	pos	3813	10161	1
+1047	anim	828
+1048	npc-	48042	7817	3813	10197	3
+1048	pos	3813	10161	3
+1048	anim	-1
+1049	var	timeRemaining	25
+1051	pos	3813	10162	3
+1052	pos	3813	10164	3
+1053	pos	3812	10166	3
+1054	pos	3811	10167	3
+1055	var	timeRemaining	19
+1055	pos	3809	10169	3
+1056	pos	3809	10171	3
+1057	pos	3809	10173	3
+1058	pos	3809	10175	3
+1059	pos	3809	10177	3
+1060	pos	3809	10179	3
+1061	var	timeRemaining	13
+1061	pos	3809	10181	3
+1062	pos	3809	10183	3
+1063	pos	3809	10185	3
+1064	pos	3809	10187	3
+1065	pos	3809	10189	3
+1066	pos	3809	10191	3
+1067	var	timeRemaining	7
+1067	pos	3808	10193	3
+1067	anim	828
+1068	var	chamberStatus	0
+1068	var	playerCount	0
+1068	var	stability	0
+1068	var	ventA	0
+1068	var	ventB	0
+1068	var	ventC	0
+1068	var	phase	0
+1068	end	left

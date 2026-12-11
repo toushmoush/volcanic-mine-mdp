@@ -37,9 +37,17 @@ class VolcanicMineMdpOverlay extends OverlayPanel
 		}
 		panelComponent.setPreferredSize(new Dimension(config.showDetails() ? 260 : 190, 0));
 
+		if (plugin.waiting())
+		{
+			line("Waiting for the game to start", MUTED);
+			return super.render(graphics);
+		}
 		if (!plugin.tracking())
 		{
-			line("Joined mid-game: from the next game", MUTED);
+			// The vent filter needs every update from the start, so a game already under way when
+			// the plugin started cannot be followed.
+			line("Game already under way:", MUTED);
+			line("advice starts next game", MUTED);
 			return super.render(graphics);
 		}
 		Advice a = plugin.advice();

@@ -202,6 +202,22 @@ recorded at 89 Mining with a dragon pickaxe.
     Trip names are shortened for it (`Advice.brief`). Display only: it never acts in the game.
     `LiveGameTest` feeds every recorded game through it line by line, as the plugin does, and must
     match the replay at every tick.
+  - First play with the advice on (games 7 and 8, `traces/20261211T174806Z.tsv`,
+    `traces/20261211T183851Z.tsv`) found three faults, fixed:
+    - **A boulder can spawn twice.** In game 8 the stage 3 floating boulder (7812) despawned when
+      the user walked off to check vents and spawned again on their return. Stages were counted
+      by sightings, so stage 5 was "done" at 2:30 with 45 of its 61 hits made, and the advice was
+      LEAVE NOW with stability at 100. A floating boulder now names the stage it ends (7808 stage
+      1 ... 7816 stage 5), in `LiveGame` and in `RecordedGame`.
+    - **Advice starts after the game does.** It is first worked out a tick or more in, on the
+      opening walk, and start trips were offered only at tick 0, so the opening was planned as if
+      the player stood at stage 1 (the notes' "check B, check A" from there). Start trips now
+      stay on offer until the first chip, timed from the start with stops already past left out,
+      and trips out from the boulder wait until the player has reached it.
+    - In the lobby the overlay said "Joined mid-game"; it now waits for the game to start, and
+      says so only for a game already under way when the plugin started.
+  - `./gradlew replayAdvice -Ptrace=traces/<file>.tsv` plays a trace through `LiveGame` and
+    `Advice` and prints what the overlay would have shown at each update (`-Psteps` for plans).
   - Not done: a game joined mid-way is not followed (the filter needs every update). The timer
     varbit gives T0 (time remaining + elapsed = 1000 ticks, exact when it changes).
   - Done: `Planner.plan(belief, Progress, PlayerModel, settings)`. Receding horizon: it scores

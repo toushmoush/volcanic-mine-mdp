@@ -91,6 +91,23 @@ public class FilterReplayTest
 	}
 
 	@Test
+	public void seventhAndEighthGamesAreNeverContradicted() throws Exception
+	{
+		// Played with the advice on. In game 8 the stage 3 boulder spawned twice (the user walked
+		// out of sight of it to check vents), which the stage count must not take as two stages.
+		for (String name : new String[]{"/20261211T174806Z.tsv", "/20261211T183851Z.tsv"})
+		{
+			RecordedGame g = RecordedGame.load(name);
+			StringBuilder report = new StringBuilder(name + ", default settings:\n");
+			VentFilter f = replay(g, VentFilter.Settings.DEFAULT, report);
+			System.out.print(report);
+			assertEquals(name, 0, f.resets());
+		}
+		RecordedGame eighth = RecordedGame.load("/20261211T183851Z.tsv");
+		assertEquals(5, eighth.stage[800]);
+	}
+
+	@Test
 	public void thirdGameIsNeverContradicted() throws Exception
 	{
 		// The user left during stage 1 (up the rope at e=154), so the game ends there. It started

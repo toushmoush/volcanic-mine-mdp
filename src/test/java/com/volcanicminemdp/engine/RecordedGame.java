@@ -93,8 +93,12 @@ final class RecordedGame
 						left = Math.max(0, left - 1);
 						break;
 					case "stageDone":
-						stg++;
-						left = stg <= Rewards.STAGES ? Rewards.STAGE_HITS[stg - 1] : 0;
+						// Named by its boulder, not counted: one boulder can be seen twice.
+						if (LiveGame.stageFinishedBy(value) >= stg)
+						{
+							stg = LiveGame.stageFinishedBy(value) + 1;
+							left = stg <= Rewards.STAGES ? Rewards.STAGE_HITS[stg - 1] : 0;
+						}
 						break;
 					case "stability":
 						st = value;

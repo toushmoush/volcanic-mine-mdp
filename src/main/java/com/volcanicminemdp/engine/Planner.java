@@ -109,6 +109,16 @@ public final class Planner
 	/** How sure the filter must be which side of 50 an unchecked vent is on to change its chamber. */
 	static final double SURE = 0.9;
 
+	/**
+	 * Whether the player may still be on a start trip: nothing mined yet, and the trip not over.
+	 * Advice in play begins a tick or more after the start, during the opening walk, so start trips
+	 * stay on offer until the first chip; until then the player is not at the boulder.
+	 */
+	static boolean startable(TripOption o, int now, Progress p)
+	{
+		return p.stage == 1 && p.hitsLeft == Rewards.STAGE_HITS[0] && now < Timeline.ceil(o.total);
+	}
+
 	public static final class Settings
 	{
 		public static final Settings DEFAULT = new Settings(150, 10, 0.001, 10, 11,
@@ -441,19 +451,22 @@ public final class Planner
 			}
 		}
 
+		// On the opening walk (nothing mined, a start trip not yet over) the player is not at the
+		// boulder, so trips out from it are not on offer yet.
+		boolean opening = m.trips.stream().anyMatch(o -> o.anchor == TripOption.Anchor.START && startable(o, now, progress));
 		List<Plan> singles = new ArrayList<>();
 		for (TripOption o : m.trips)
 		{
 			switch (o.anchor)
 			{
 				case START:
-					if (now == 0)
+					if (startable(o, now, progress))
 					{
 						singles.add(base.with(o, -1));
 					}
 					break;
 				case AT:
-					if (o.stage == progress.stage)
+					if (o.stage == progress.stage && !opening)
 					{
 						for (int t = now + 1; t <= now + s.lookahead; t += s.step)
 						{
@@ -534,11 +547,12 @@ public final class Planner
 		Ctx cc = Ctx.of(belief, s.checkRisk, progress, m, s);
 		m.trips.parallelStream().map(o ->
 		{
-			if (o.anchor == TripOption.Anchor.START && now == 0 || o.anchor == TripOption.Anchor.AFTER && o.stage >= progress.stage)
+			if (o.anchor == TripOption.Anchor.START && startable(o, now, progress)
+				|| o.anchor == TripOption.Anchor.AFTER && o.stage >= progress.stage)
 			{
 				return checkThenDecide(base, o, -1, exits, cc);
 			}
-			if (o.anchor == TripOption.Anchor.AT && o.stage == progress.stage)
+			if (o.anchor == TripOption.Anchor.AT && o.stage == progress.stage && !opening)
 			{
 				return checkThenDecide(base, o, now + 1 + progress.floatTicks, exits, cc);
 			}

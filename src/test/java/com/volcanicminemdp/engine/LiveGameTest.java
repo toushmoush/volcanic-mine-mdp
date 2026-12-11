@@ -20,7 +20,7 @@ public class LiveGameTest
 {
 	private static final String[] TRACES = {
 		"/20261211T023317Z.tsv", "/20261211T054053Z.tsv", "/20261211T054511Z.tsv", "/20261211T060727Z.tsv",
-		"/20261211T170011Z.tsv",
+		"/20261211T170011Z.tsv", "/20261211T174806Z.tsv", "/20261211T183851Z.tsv",
 	};
 
 	@Test
@@ -150,7 +150,7 @@ public class LiveGameTest
 			int id = Integer.parseInt(f[3]);
 			if (id >= 7808 && id <= 7816 && id % 2 == 0)
 			{
-				live.stageDone(tick);
+				live.stageDone(tick, LiveGame.stageFinishedBy(id));
 			}
 		}
 	}
