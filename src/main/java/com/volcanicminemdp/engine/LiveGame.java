@@ -82,7 +82,6 @@ public final class LiveGame
 		pending.add(new int[]{tick, CHIP, 0});
 	}
 
-	/** A boulder stage was finished (the floating boulder appeared). */
 	/**
 	 * Stage {@code finished} (1-5) is done: its floating boulder was seen. The same boulder can be
 	 * seen again (it leaves the scene when the player walks off and spawns again when they come
@@ -169,12 +168,14 @@ public final class LiveGame
 				break;
 			case CHIP:
 				hitsLeft = Math.max(0, hitsLeft - 1);
+				changeSince = -1;
 				break;
 			case STAGE_DONE:
 				if (value >= stage)
 				{
 					stage = value + 1;
 					hitsLeft = stage <= Rewards.STAGES ? Rewards.STAGE_HITS[stage - 1] : 0;
+					changeSince = elapsed();
 				}
 				break;
 			case QUAKE:
@@ -229,10 +230,19 @@ public final class LiveGame
 		return filter;
 	}
 
+	/**
+	 * The progress now. Between a stage's end and the first chip of the next, the rest of the
+	 * stage change is still to come (the user's, {@link PlayerModel#TRACE_2}): planned from the
+	 * moment a stage ends, the plan would otherwise start mining the next one at once.
+	 */
 	public Progress progress()
 	{
-		return new Progress(points, flips, chambers, stage, hitsLeft, 0);
+		int change = changeSince < 0 || elapsed() < 0 ? 0 : Math.max(0, PlayerModel.TRACE_2.transitionTicks - (elapsed() - changeSince));
+		return new Progress(points, flips, chambers, stage, hitsLeft, stage > Rewards.STAGES ? 0 : change);
 	}
+
+	/** The elapsed tick the last stage ended, while the next has not been chipped yet; else -1. */
+	private int changeSince = -1;
 
 	/** What a planner on another thread needs: a copy of the filter and the progress now. */
 	public Snapshot snapshot()

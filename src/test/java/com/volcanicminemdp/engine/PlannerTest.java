@@ -45,7 +45,7 @@ public class PlannerTest
 
 	private static Timeline timeline(PlayerModel m, Plan p)
 	{
-		return Timeline.natural(Progress.start(0), m, p, 0, NONE_CHECKED);
+		return Timeline.natural(Progress.start(0), m, p, 0, NONE_CHECKED, Planner.Settings.DEFAULT.xpPerTickSaved);
 	}
 
 	@Test
@@ -132,8 +132,8 @@ public class PlannerTest
 		// Deep in stage 3 at the end, the plain exit leaves at the last tick of play; via B and C
 		// it has to start out early enough to make the walk.
 		Progress late = new Progress(0, 0, 0, 3, 41, 0);
-		assertEquals(Rewards.LAST_ACTION_TICK, Timeline.natural(late, m, Plan.stay(plain), 900, NONE_CHECKED).leave);
-		Timeline via = Timeline.natural(late, m, Plan.stay(viaBC), 800, NONE_CHECKED);
+		assertEquals(Rewards.LAST_ACTION_TICK, Timeline.natural(late, m, Plan.stay(plain), 900, NONE_CHECKED, Planner.Settings.DEFAULT.xpPerTickSaved).leave);
+		Timeline via = Timeline.natural(late, m, Plan.stay(viaBC), 800, NONE_CHECKED, Planner.Settings.DEFAULT.xpPerTickSaved);
 		assertEquals(MineRules.GAME_TICKS - 1 - (int) Math.ceil(m.exitTicks(viaBC, 3)), via.leave);
 		assertTrue(via.valid);
 	}

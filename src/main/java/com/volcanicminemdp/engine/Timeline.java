@@ -49,20 +49,79 @@ final class Timeline
 	private final TripOption exit;
 
 	/**
-	 * The plan, leaving as late as it can and still be out by the end: at the last tick of play
-	 * unless the walk out from where the player is then would take too long.
+	 * The plan, leaving once the boulder is done, or else as late as it can and still be out by
+	 * the end: at the last tick of play unless the walk out from where the player is then would
+	 * take too long. (Leaving at the last tick whatever happened made every trip free in a game
+	 * the boulder would be done early, so a 57-tick trip to C tied with flipping B beside the
+	 * player: game 11.)
 	 */
-	static Timeline natural(Progress progress, PlayerModel m, Plan plan, int from, boolean[] checkedNow)
+	static Timeline natural(Progress progress, PlayerModel m, Plan plan, int from, boolean[] checkedNow, double perTick)
 	{
 		Timeline full = new Timeline(progress, m, plan, from, Math.max(from, Rewards.LAST_ACTION_TICK), checkedNow);
-		for (int t = full.leave; t > from; t--)
+		int latest = full.leave;
+		for (int t = from; t <= full.leave; t++)
+		{
+			if (full.stageAt[t] > Rewards.STAGES)
+			{
+				latest = t;
+				break;
+			}
+		}
+		Timeline last = null;
+		for (int t = latest; t > from && last == null; t--)
 		{
 			if (t + full.exitAt(t) <= MineRules.GAME_TICKS - 1)
 			{
-				return t == full.leave ? full : new Timeline(progress, m, plan, from, t, checkedNow);
+				last = t == full.leave ? full : new Timeline(progress, m, plan, from, t, checkedNow);
 			}
 		}
-		return new Timeline(progress, m, plan, from, from, checkedNow);
+		if (last == null)
+		{
+			return new Timeline(progress, m, plan, from, from, checkedNow);
+		}
+		// Or out from the stage just finished, not walking on to the next for a few hits and its
+		// longer way out (game 2 at 850: staying walked to stage 5 at the end, 53 ticks out against
+		// 31 from stage 4, so a pointless flip that delayed the walk looked 20 ticks quicker).
+		int d = -1;
+		for (int k = 1; k <= Rewards.STAGES; k++)
+		{
+			if (full.stageDone[k] > from && full.stageDone[k] < last.leave)
+			{
+				d = Math.max(d, full.stageDone[k]);
+			}
+		}
+		if (d < 0)
+		{
+			return last;
+		}
+		Timeline early = new Timeline(progress, m, plan, from, d, checkedNow);
+		return early.valid && early.worth(m, perTick) > last.worth(m, perTick) ? early : last;
+	}
+
+	/** What mining from the start of this timeline to leaving, then going out, is worth in XP. */
+	private double worth(PlayerModel m, double perTick)
+	{
+		double w = perTick * (MineRules.GAME_TICKS - leave - exitAt(leave));
+		for (int t = from + 1; t <= leave; t++)
+		{
+			w += xp[t] + Rewards.XP_PER_POINT * m.xpMultiplier * points[t];
+		}
+		return w;
+	}
+
+	/** The tick each of the plan's trips sets off, if it does. */
+	private final java.util.Map<Plan.Choice, Integer> departs = new java.util.IdentityHashMap<>();
+
+	/**
+	 * The plan's trips in the order they are made, as the plan is timed now (leaving as late as
+	 * it can); trips it would not make come last.
+	 */
+	static List<Plan.Choice> inOrder(Progress progress, PlayerModel m, Plan plan, int from, boolean[] checkedNow, double perTick)
+	{
+		Timeline tl = natural(progress, m, plan, from, checkedNow, perTick);
+		List<Plan.Choice> out = new ArrayList<>(plan.choices());
+		out.sort(java.util.Comparator.comparingInt(c -> tl.departs.getOrDefault(c, Integer.MAX_VALUE)));
+		return out;
 	}
 
 	/** The stage being mined or walked to on tick {@code t} (from the start to leaving). */
@@ -174,6 +233,7 @@ final class Timeline
 			busy += Math.max(0, until);
 			tripBusy = Math.max(0, until);
 			schedule(stops, start.option, 0, from);
+			departs.put(start, 0);
 		}
 		List<Plan.Choice> at = new ArrayList<>();
 		for (Plan.Choice c : plan.choices())
@@ -207,6 +267,7 @@ final class Timeline
 				busy += ceil(c.option.total);
 				tripBusy = Math.max(tripBusy, ceil(c.option.total));
 				schedule(stops, c.option, t);
+				departs.put(c, t);
 			}
 			inTrip[t] = tripBusy > 0;
 			if (tripBusy > 0)
@@ -244,6 +305,7 @@ final class Timeline
 					busy += ceil(after.option.extra());
 					tripBusy = busy;
 					schedule(stops, after.option, t);
+					departs.put(after, t);
 					afterDone[done] = t;
 				}
 			}

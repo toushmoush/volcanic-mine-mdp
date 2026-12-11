@@ -64,11 +64,13 @@ public class PlannerReplayTest
 
 	/**
 	 * At the re-roll, with nothing checked and every chamber open, checking B and C lets the game
-	 * run to the end: the best check plan leaves early in few runs (8%), since once seen they can
-	 * be fixed again cheaply. Not checking and leaving when the updates say so (53%) is worth more
-	 * here, by 8% counting the time an early exit saves for the next game, 3% without: the check
-	 * trip costs mining in every run, leaving only in the bad ones. (The first planner, which fixed leave times in advance,
-	 * had to leave early in every run unless it checked first.)
+	 * run to the end: the best check plan leaves early in few runs (14%), since once seen they can
+	 * be fixed again cheaply. Not checking and leaving when the updates say so (49%) is worth more
+	 * here, by 12% counting the time an early exit saves for the next game, 3% without: the check
+	 * trip costs mining in every run, leaving only in the bad ones. (8% early and 8% behind until
+	 * mining was timed at the pace of play and time saved after 0:30 was counted.) (The first
+	 * planner, which fixed leave times in advance, had to leave early in every run unless it
+	 * checked first.)
 	 */
 	@Test
 	public void checkingAfterTheRerollRarelyLeavesEarly() throws Exception
@@ -78,7 +80,7 @@ public class PlannerReplayTest
 		Planner.Option best = r.best();
 		Planner.Option check = r.ranked.stream().filter(o -> !o.branches.isEmpty()).findFirst().orElse(null);
 		assertTrue("best " + best, best.safe);
-		assertTrue("check " + check + " early " + check.early, check != null && check.safe && check.early < 0.1);
+		assertTrue("check " + check + " early " + check.early, check != null && check.safe && check.early < 0.2);
 		assertTrue("check " + check.value + " against " + best.value, check.value > 0.85 * best.value);
 		assertTrue("stay " + r.stay, r.stay.safe);
 		// Leaving now is credited with the 450 ticks it saves for the next game, about 5,000 XP.
@@ -149,7 +151,7 @@ public class PlannerReplayTest
 			assertTrue("a safe plan that may leave early in " + trace, open != null);
 			boolean[] checked = {f.checked(0), f.checked(1), f.checked(2)};
 			Planner.Ctx fresh = Planner.Ctx.of(f, new Risk.Settings(s.risk.eventProbability, 20_000, 2), p, m, s);
-			Timeline tl = Timeline.natural(p, m, open.plan, now, checked);
+			Timeline tl = Timeline.natural(p, m, open.plan, now, checked, Planner.Settings.DEFAULT.xpPerTickSaved);
 			Planner.Option again = Planner.underRule(open.plan, tl, fresh.atUpdates(tl), null, fresh, now, open.rule);
 			System.out.printf("%s: %s%n    on fresh runs %.0f XP, risk %.4f, leaves early in %.0f%%%n",
 				trace, open, again.value, again.risk, 100 * again.early);
@@ -167,7 +169,7 @@ public class PlannerReplayTest
 		Planner.Settings s = Planner.Settings.DEFAULT;
 		boolean[] checked = {f.checked(0), f.checked(1), f.checked(2)};
 		Planner.Ctx fresh = Planner.Ctx.of(f, new Risk.Settings(s.checkRisk.eventProbability, 20_000, 2), p, m, s);
-		Timeline tl0 = Timeline.natural(p, m, o.plan, now, checked);
+		Timeline tl0 = Timeline.natural(p, m, o.plan, now, checked, Planner.Settings.DEFAULT.xpPerTickSaved);
 		Risk.Paths p0 = fresh.paths(tl0, o.observeTicks);
 		Map<String, Planner.Branch> byReading = new HashMap<>();
 		for (Planner.Branch b : o.branches)
@@ -203,7 +205,7 @@ public class PlannerReplayTest
 			{
 				mass += p0.weight(r);
 			}
-			Timeline tl = Timeline.natural(p, m, choice.plan, now, checked);
+			Timeline tl = Timeline.natural(p, m, choice.plan, now, checked, Planner.Settings.DEFAULT.xpPerTickSaved);
 			Planner.Option scored = Planner.underRule(choice.plan, tl, fresh.atUpdates(tl), members, fresh, o.decideAt, choice.rule);
 			value += mass / matched * scored.value;
 			risk += mass / matched * scored.risk;

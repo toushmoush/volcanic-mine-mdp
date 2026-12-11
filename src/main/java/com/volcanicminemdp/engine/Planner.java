@@ -237,6 +237,12 @@ public final class Planner
 	}
 
 	/** One scored plan. */
+	/** A plan's trips in the order they are made, as timed now. */
+	public static List<Plan.Choice> inOrder(Progress progress, PlayerModel m, Plan plan, int now, boolean[] checked, Settings s)
+	{
+		return Timeline.inOrder(progress, m, plan, now, checked, s.xpPerTickSaved);
+	}
+
 	public static final class Option
 	{
 		public final Plan plan;
@@ -962,7 +968,9 @@ public final class Planner
 				+ (fixed ? Rewards.FLIP_POINTS * saved.flips : 0) - Rewards.FLIP_POINTS * unneeded(r, leave)
 				+ back(cumMined, r, mined(leave, saved));
 			double rate = Rewards.XP_PER_POINT * c.m.xpMultiplier;
-			e.value += w * (xp + (gone ? 0 : rate * points) + timeSaved(gone ? Math.min(out, collapsedAt) : out));
+			// Time saved counts to the real exit, not one capped at the horizon: past the last update
+			// a sooner finish still starts the next game sooner (game 11).
+			e.value += w * (xp + (gone ? 0 : rate * points) + timeSaved(gone ? Math.min(out, collapsedAt) : leave + tl.exitAt(leave)));
 			e.points += w * points;
 			e.risk += dead ? w : 0;
 			e.collapse += gone ? w : 0;
@@ -970,12 +978,13 @@ public final class Planner
 		}
 
 		/**
-		 * Out (or dead) at {@code out}: the next game starts that much before 0:30, the latest anyone
-		 * is out, and those ticks are worth the cycle's XP rate.
+		 * Out (or dead) at {@code out}: the next game starts that much before the end of this one,
+		 * and those ticks are worth the cycle's XP rate. (Counted to 0:30 at first, which made a
+		 * finish after it worth nothing over one at the last moment.)
 		 */
 		private double timeSaved(int out)
 		{
-			return c.s.xpPerTickSaved * Math.max(0, MineRules.ERUPTION_TICK - out);
+			return c.s.xpPerTickSaved * Math.max(0, MineRules.GAME_TICKS - out);
 		}
 
 		/** Flips the plan counted on that run {@code r} did not make by {@code t}: fixes it did not need. */
@@ -1133,7 +1142,7 @@ public final class Planner
 	/** As above; {@code rescue}: its leave rule may check and fix before leaving. */
 	static Option scorePlan(Plan p, Ctx c, boolean rescue)
 	{
-		Timeline tl = Timeline.natural(c.progress, c.m, p, c.now, c.checked);
+		Timeline tl = Timeline.natural(c.progress, c.m, p, c.now, c.checked, c.s.xpPerTickSaved);
 		if (!tl.valid || tl.lastStop > c.horizon || tl.blindChange(c.sure))
 		{
 			return null;
@@ -1211,7 +1220,7 @@ public final class Planner
 		{
 			return null;
 		}
-		Timeline tl0 = Timeline.natural(c.progress, c.m, first, c.now, c.checked);
+		Timeline tl0 = Timeline.natural(c.progress, c.m, first, c.now, c.checked, c.s.xpPerTickSaved);
 		if (!tl0.valid || tl0.lastStop > c.horizon || tl0.blindChange(c.sure))
 		{
 			return null;
@@ -1328,7 +1337,7 @@ public final class Planner
 		Option[] best = new Option[members.size()];
 		for (Plan q : next)
 		{
-			Timeline tlq = Timeline.natural(c.progress, c.m, q, c.now, c.checked);
+			Timeline tlq = Timeline.natural(c.progress, c.m, q, c.now, c.checked, c.s.xpPerTickSaved);
 			if (!tlq.valid || tlq.lastStop > c.horizon)
 			{
 				continue;
@@ -1342,7 +1351,7 @@ public final class Planner
 			}
 			for (Plan v : variants)
 			{
-				Timeline tlv = v == q ? tlq : Timeline.natural(c.progress, c.m, v, c.now, c.checked);
+				Timeline tlv = v == q ? tlq : Timeline.natural(c.progress, c.m, v, c.now, c.checked, c.s.xpPerTickSaved);
 				if (!tlv.valid || tlv.blindChange(c.sure))
 				{
 					continue;
@@ -1365,7 +1374,7 @@ public final class Planner
 		{
 			if (best[b] != null)
 			{
-				Timeline tlb = Timeline.natural(c.progress, c.m, best[b].plan, c.now, c.checked);
+				Timeline tlb = Timeline.natural(c.progress, c.m, best[b].plan, c.now, c.checked, c.s.xpPerTickSaved);
 				Option o = closed(best[b].plan, tlb, c.atUpdates(tlb), members.get(b), c, decide, true);
 				if (better(o, best[b]))
 				{

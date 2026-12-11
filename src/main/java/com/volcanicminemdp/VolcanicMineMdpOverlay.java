@@ -60,7 +60,7 @@ class VolcanicMineMdpOverlay extends OverlayPanel
 		panelComponent.getChildren().add(LineComponent.builder()
 			.left("A " + a.vents[0] + "  B " + a.vents[1] + "  C " + a.vents[2]).build());
 		panelComponent.getChildren().add(LineComponent.builder()
-			.left(a.firstHalf ? "Risk to 5:00, as is" : "Risk to the end, as is")
+			.left("Collapse risk")
 			.right(String.format("%.0f%%", 100 * a.driftRisk))
 			.rightColor(a.driftRisk >= 0.1 ? Color.ORANGE : Color.WHITE).build());
 

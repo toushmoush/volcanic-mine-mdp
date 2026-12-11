@@ -1,5 +1,7 @@
 package com.volcanicminemdp;
 
+import com.volcanicminemdp.engine.MineRules;
+import com.volcanicminemdp.engine.Rewards;
 import com.volcanicminemdp.engine.LiveGame;
 import com.volcanicminemdp.engine.VentFilter;
 import java.io.BufferedReader;
@@ -39,6 +41,7 @@ public final class AdviceReplay
 		int last = Integer.parseInt(lines.get(lines.size() - 1)[0]);
 		int chambers = -1;
 		int checked = 0;
+		int stage = -1;
 		for (int tick = Integer.parseInt(lines.get(0)[0]); tick <= last; tick++)
 		{
 			for (; li < lines.size() && Integer.parseInt(lines.get(li)[0]) == tick; li++)
@@ -58,8 +61,10 @@ public final class AdviceReplay
 				ck |= live.filter().checked(v) ? 1 << v : 0;
 			}
 			boolean update = e > 0 && e % 25 == 0 && e <= 925;
-			if (e >= 1 && e <= 925 && (update || ch != chambers || ck != checked))
+			boolean open = e <= MineRules.LAST_UPDATE_TICK || live.stage() > Rewards.STAGES;
+			if (e >= 1 && e < MineRules.ERUPTION_TICK && open && (update || ch != chambers || ck != checked || live.stage() != stage))
 			{
+				stage = live.stage();
 				chambers = ch;
 				checked = ck;
 				Advice a = Advice.work(live.snapshot(), ch);

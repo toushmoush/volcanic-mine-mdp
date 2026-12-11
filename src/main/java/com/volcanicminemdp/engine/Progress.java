@@ -27,6 +27,12 @@ public final class Progress
 		this.floatTicks = floatTicks;
 	}
 
+	/** Whether the last stage is finished: nothing is left to mine. */
+	public boolean boulderDone()
+	{
+		return stage > Rewards.STAGES;
+	}
+
 	/** The start of a game: no points, the first stage untouched. */
 	public static Progress start(int chambers)
 	{

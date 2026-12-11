@@ -3,6 +3,7 @@ package com.volcanicminemdp;
 import com.google.inject.Provides;
 import com.volcanicminemdp.engine.LiveGame;
 import com.volcanicminemdp.engine.MineRules;
+import com.volcanicminemdp.engine.Rewards;
 import com.volcanicminemdp.engine.VentFilter;
 import java.io.IOException;
 import java.nio.file.StandardOpenOption;
@@ -110,6 +111,7 @@ public class VolcanicMineMdpPlugin extends Plugin
 	/** Whether something worth re-planning for happened since the last plan. */
 	private boolean replan;
 	private int plannedChambers = -1;
+	private int plannedStage = -1;
 	private final boolean[] plannedChecked = new boolean[3];
 
 	/** The game being recorded, or null. Only touched on the client thread. */
@@ -217,6 +219,7 @@ public class VolcanicMineMdpPlugin extends Plugin
 				advice = null;
 				replan = false;
 				plannedChambers = -1;
+				plannedStage = -1;
 				java.util.Arrays.fill(plannedChecked, false);
 				for (int v = 0; v < 3; v++)
 				{
@@ -269,11 +272,13 @@ public class VolcanicMineMdpPlugin extends Plugin
 			return;
 		}
 		int e = live.elapsed();
-		if (e < 1 || e > MineRules.LAST_UPDATE_TICK)
+		// After the last update only a finished boulder changes the advice (to head out).
+		if (e < 1 || e >= MineRules.ERUPTION_TICK || e > MineRules.LAST_UPDATE_TICK && live.stage() <= Rewards.STAGES)
 		{
 			return;
 		}
-		boolean changed = live.chambers() != plannedChambers;
+		// A finished stage too: the last one ends the mining, and the advice must say so.
+		boolean changed = live.chambers() != plannedChambers || live.stage() != plannedStage;
 		for (int v = 0; v < 3; v++)
 		{
 			changed |= live.filter().checked(v) != plannedChecked[v];
@@ -285,6 +290,7 @@ public class VolcanicMineMdpPlugin extends Plugin
 		}
 		replan = false;
 		plannedChambers = live.chambers();
+		plannedStage = live.stage();
 		for (int v = 0; v < 3; v++)
 		{
 			plannedChecked[v] = live.filter().checked(v);

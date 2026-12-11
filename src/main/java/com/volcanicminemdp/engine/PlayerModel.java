@@ -16,7 +16,7 @@ public final class PlayerModel
 	 * +11, block B +15, unblock +18, block +19, mining stage 4 from +31, about what a bare stage
 	 * change costs. Direct is the notes' 26 so that the extra matches the measured transition.
 	 */
-	static final List<TripOption> TRACE_2_TRIPS = Collections.unmodifiableList(java.util.Arrays.asList(
+	private static final List<TripOption> MEASURED = java.util.Arrays.asList(
 		new TripOption("after stage 3: rock, block B, unblock B, block B on the way (measured)",
 			TripOption.Anchor.AFTER, 3, 32, 26,
 			new TripOption.Kind[]{TripOption.Kind.TOGGLE, TripOption.Kind.TOGGLE, TripOption.Kind.TOGGLE},
@@ -63,8 +63,6 @@ public final class PlayerModel
 		// Fixing B alone once it is known: from stage 3 to chamber B and back; from stage 4, beside it.
 		new TripOption("from stage 3: fix B and return (from game 6's legs)",
 			TripOption.Anchor.AT, 3, 25, 0, new TripOption.Kind[]{TripOption.Kind.TOGGLE}, new int[]{1}, new double[]{12}),
-		new TripOption("from stage 4: fix B and return (from game 6's legs)",
-			TripOption.Anchor.AT, 4, 6, 0, new TripOption.Kind[]{TripOption.Kind.TOGGLE}, new int[]{1}, new double[]{4}),
 		// Fixing C, or B and C, once known: the same legs as the rescue table (Planner.RESCUE).
 		new TripOption("from stage 3: fix C and return (from game 6's legs)",
 			TripOption.Anchor.AT, 3, 55, 0, new TripOption.Kind[]{TripOption.Kind.TOGGLE}, new int[]{2}, new double[]{41}),
@@ -108,14 +106,48 @@ public final class PlayerModel
 		new TripOption("after stage 3: rock, block, unblock, block, unblock B on the way (measured)",
 			TripOption.Anchor.AFTER, 3, 32, 26,
 			new TripOption.Kind[]{TripOption.Kind.TOGGLE, TripOption.Kind.TOGGLE, TripOption.Kind.TOGGLE, TripOption.Kind.TOGGLE},
-			new int[]{1, 1, 1, 1}, new double[]{16, 19, 20, 23})));
+			new int[]{1, 1, 1, 1}, new double[]{16, 19, 20, 23}));
+
+	// Flips of B on the stage 4 to 5 change, last chip to first (games 8-11): bare 38 ticks
+	// (games 4, 7); with a rock already in hand, 4 flips 44-45 (games 9, 11: B changed at +3,
+	// +6, +7, +15 and +3, +9, +10, +16); with a rock taken at +5, 6 flips 51 (games 8, 10). One
+	// rock serves every flip: clearing the blockage gives it back. Read as extras over the bare
+	// change on the notes' 26; 1, 2, 3 and 5 flips are interpolated.
+	// Mid-stage 4, beside chamber B, with a rock in hand: fixing B alone is 6 (game 6's legs);
+	// each further flip about 1-3, as on the float. Estimated, not yet walked as a trip.
+	static final List<TripOption> TRACE_2_TRIPS = Collections.unmodifiableList(concat(concat(MEASURED,
+		flipsB(TripOption.Anchor.AFTER, 4, UvmTimes.B4_TO_B5, new double[]{2, 4, 5, 7, 10, 13},
+			new double[]{3, 6, 7, 15, 17, 20})),
+		flipsB(TripOption.Anchor.AT, 4, 0, new double[]{6, 9, 10, 13}, new double[]{4, 7, 8, 11})));
+
+	/**
+	 * Flipping B {@code n} times, for n = 1 up to the number of extras: {@code extra[n - 1]} ticks
+	 * over {@code direct}, the k-th flip at {@code at[k]}.
+	 */
+	private static List<TripOption> flipsB(TripOption.Anchor anchor, int stage, double direct, double[] extra, double[] at)
+	{
+		List<TripOption> out = new java.util.ArrayList<>();
+		for (int n = 1; n <= extra.length; n++)
+		{
+			TripOption.Kind[] kinds = new TripOption.Kind[n];
+			int[] targets = new int[n];
+			java.util.Arrays.fill(kinds, TripOption.Kind.TOGGLE);
+			java.util.Arrays.fill(targets, 1);
+			String what = n == 1 ? "fix B" : "flip B (x" + n + ")";
+			String name = anchor == TripOption.Anchor.AFTER ? "after stage " + stage + ": " + what + " on the way (measured)"
+				: "from stage " + stage + ": " + what + " and return (estimated)";
+			out.add(new TripOption(name, anchor, stage, direct + extra[n - 1], direct, kinds, targets, java.util.Arrays.copyOf(at, n)));
+		}
+		return out;
+	}
 
 	/**
 	 * The user's setup from trace 2 (89 Mining, dragon pickaxe, prospector outfit), with trip times
 	 * from masterByro's notes ({@link UvmTimes}) plus the user's measured ones, until more are measured.
 	 */
 	public static final PlayerModel TRACE_2 = new PlayerModel(
-		113.0 / 41, // last stage: 41 hits in 113 ticks, uninterrupted
+		3.15, // 1,377 gaps of at most 12 ticks between hits in games 4 and 6-11 (113/41 = 2.76
+		// uninterrupted, which had stage 3 done well before 5:00; it ends at 491-594 in play)
 		25, // stage changes cost 21 and 31 ticks of mining (float plus walk)
 		754.0 / 15, // mean of the 15 fragments in trace 2 (gold 5, mithril 2, adamantite 4, runite 4)
 		1320.0 / 15, // their base XP: 40, 60, 100 and 150 each

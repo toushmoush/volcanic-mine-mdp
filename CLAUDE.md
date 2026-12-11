@@ -243,6 +243,34 @@ recorded at 89 Mining with a dragon pickaxe.
     by about 900-1,100 XP; games 2 and 6 (30+ hits of stage 3 left, stability 63-66, so the check
     is mid-stage) ride by 300-900. Without checks the plan leaves 170-180 ticks early in 53-60% of
     games, and in 71-81% of those staying would have gone below 10.
+  - Games 10 and 11 (`traces/20261211T194604Z.tsv`, `traces/20261211T195939Z.tsv`; between them
+    `195707Z`, left at 1:43 in (e=171) with stability falling, which the user agreed with):
+    - **Mining is timed at the pace of play**: 3.15 ticks a hit, the mean of 1,377 gaps of at most
+      12 ticks in games 4 and 6-11, not 113/41 = 2.76 from one uninterrupted stage. At the old
+      pace stage 3 was done well before 5:00, so trips "when stage 3 is done" were offered all
+      first half; in play stage 3 ends at 491-594.
+    - **Flipping B is cheap from stage 4 and on its float to stage 5**: one rock serves every flip
+      (clearing the blockage gives it back), and stage 4's spot is beside chamber B. On the 4→5
+      float, 4 flips cost 6-7 ticks over the bare 38 and 6 flips 13 (games 8-11; 1, 2, 3 and 5
+      interpolated). Mid-stage 4 they are estimated (fixing B alone 6, each further flip 1-3).
+      Without them game 11's plan walked 57 ticks to C for one flip.
+    - **Plans leave once the boulder is done**, and may leave from a stage just finished rather
+      than walk on to the next for a few hits and its longer way out (stage 5: 53 ticks against
+      31 from stage 4), whichever is worth more counting the time saved (`Timeline.natural`).
+      Before, every plan left at the last tick, so in a game the boulder would be done early
+      every trip was free and the C trip tied with flipping B; staying walked to stage 5 at the
+      end, so a pointless double flip that delayed the walk scored 220 XP over staying.
+    - **Time saved is counted to 0:00, not 0:30, and to the real exit**: the scorer capped the
+      exit at the horizon (0:45 in the second half), so every finish after it was worth the
+      same. At 5:00 in game 2 the check plan now leaves early in 14% (was 8%) and trails riding
+      it out by 12%: an early exit is worth up to about 700 XP more than before.
+    - The advice is re-planned when a stage ends, and planning then counts the rest of the stage
+      change (`LiveGame.progress`). Once the boulder is done it reads "Boulder done: head out"
+      (it said "keep mining" past 0:45, the last re-plan).
+    - Steps are listed in the order they are made, not as chosen (`Planner.inOrder`).
+    - Wording: no "rock"; two or more changes of one chamber in a row read "flip B (x4)"; a check
+      of a vent seen this half is left out, and its fix then reads as a plain change. The risk
+      line reads "Collapse risk" (below the floor of 5, to the end of the half, as is).
   - Gap: on the opening walk, the plan without a start trip still mines from now, as if the
     player were at the boulder, so it competes with start trips on easy terms (the advice can
     alternate between them for a few updates once A is seen).
@@ -351,12 +379,13 @@ recorded at 89 Mining with a dragon pickaxe.
       stage 3 is the open question for cheap second-half checks.
   - `Timeline` turns a plan into ticks. A mid-stage trip pushes all later mining back, so it costs
     the last mining of the game whenever it is made; a trip at a stage change costs only its extra
-    over the direct walk; if the boulder would be finished with time to spare, trips cost nothing.
+    over the direct walk; if the boulder would be finished with time to spare, a trip costs only
+    the time it adds before leaving (at the cycle's XP rate, below).
     (The first planner version used 12-tick placeholder trips and predicted finishing the boulder,
     which made early flips look free; with real trip lengths that slack is gone.)
   - Value: in-game XP until leaving + 3.8 XP per point × the XP bonus × P(survive) × points when
     out: held, mined, 50 per flip while any of the 6 remain, 50 per check of an unchecked vent;
-    plus 11 XP per tick out before 0:30 (XP per hour, below).
+    plus 11 XP per tick out before 0:00 (XP per hour, below).
   - `Risk.draw` makes the runs once per belief and every plan is scored on them; 4,000 runs per
     plan, a few hundred plans, under a second on this machine.
   - Plans may not put a stop past the end of the current half: those are next half's decisions.
@@ -403,7 +432,7 @@ recorded at 89 Mining with a dragon pickaxe.
   - The trip menu has fixing C, and B and C, once known (from stages 3 and 4, game 6's legs), and a
     check plan's fix can start as soon as the player is back from the check, however late that is.
   - **XP per hour, not per game.** Leaving early starts the next game sooner, so each tick out
-    before 0:30 is worth the cycle's XP rate (`Settings.xpPerTickSaved`, 11: about 12,000 XP a
+    before the end is worth the cycle's XP rate (`Settings.xpPerTickSaved`, 11: about 12,000 XP a
     game over 950 ticks plus a minute between games, the user's estimate). Before it was added,
     the advice at every update from 5:00 on in games 2, 4 and 6 was the same at 26 of 27 points
     with or without it (game 6 at 5:00 dropped its rescue and left early in 60% of runs, not 47%).
@@ -457,7 +486,7 @@ recorded at 89 Mining with a dragon pickaxe.
        legs between landmarks (a fixed table, not one that learns as the user plays).
     4. Rescue timings for stages 1, 2 and 5 are borrowed from stages 3 and 4, and a rescue fixes
        perfectly, judged on the vents when it is set off.
-    5. The in-game advice has not been checked in play yet.
+    5. The in-game advice has been played in games 7-11 only.
 - A planner that evaluates a small set of candidate plans against the posterior, by expected XP.
 - A trace recorder (off by default) that writes each game to a file, to confirm the model. Hub
   plugins must do file I/O through `net.runelite.client.util.Filepath`, never `java.io`.
