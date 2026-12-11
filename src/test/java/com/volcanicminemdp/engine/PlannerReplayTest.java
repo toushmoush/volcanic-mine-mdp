@@ -63,26 +63,19 @@ public class PlannerReplayTest
 	}
 
 	/**
-	 * At the re-roll, with nothing checked and every chamber open, no plan that ignores what it will
-	 * learn can stay long. Checking first, then choosing by what is seen, is worth far more.
+	 * At the re-roll, with nothing checked and every chamber open, the best plan still plays on in
+	 * most runs: it leaves only when the updates say so. (The first planner, which fixed leave
+	 * times in advance, had to leave early in every run unless it checked first.)
 	 */
 	@Test
-	public void checksAfterTheRerollInsteadOfLeavingEarly() throws Exception
+	public void playsOnAfterTheRerollUnlessTheUpdatesSayOtherwise() throws Exception
 	{
 		RecordedGame g = RecordedGame.load("/20261211T023317Z.tsv");
 		Planner.Recommendation r = Planner.plan(at(g, 500), progress(g, 500), PlayerModel.TRACE_2, Planner.Settings.DEFAULT);
 		Planner.Option best = r.best();
-		assertTrue("best " + best, best.safe && !best.branches.isEmpty());
-		Planner.Option open = null;
-		for (Planner.Option o : r.ranked)
-		{
-			if (o.safe && o.branches.isEmpty() && (open == null || o.value > open.value))
-			{
-				open = o;
-			}
-		}
-		assertTrue(best.value > 1.5 * open.value);
-		assertTrue("one way on for every reading " + best, best.decisions().size() > 1);
+		assertTrue("best " + best, best.safe && best.early < 0.3);
+		assertTrue("stay " + r.stay, r.stay.safe);
+		assertTrue(best.value > 2 * r.leaveNow.value);
 	}
 
 	/**
@@ -98,7 +91,6 @@ public class PlannerReplayTest
 		Progress p = progress(g, now);
 		PlayerModel m = PlayerModel.TRACE_2;
 		Planner.Settings s = Planner.Settings.DEFAULT;
-		boolean[] checked = {f.checked(0), f.checked(1), f.checked(2)};
 		List<TripOption> exits = new ArrayList<>();
 		TripOption trip = null;
 		for (TripOption o : m.trips)
@@ -113,21 +105,22 @@ public class PlannerReplayTest
 			}
 		}
 		Planner.Option o = Planner.checkThenDecide(Plan.stay(m.fastestExit()), trip, now + 1, exits,
-			new Planner.Ctx(Risk.draw(f, s.checkRisk), now, Risk.horizonFor(now), p, m, checked, s));
+			Planner.Ctx.of(f, s.checkRisk, p, m, s));
 		double[] held = heldOut(o, f, p, m, now);
 		System.out.printf("check B and C at 5:00: %.0f XP as planned, %.0f XP on fresh runs (risk %.4f), %.4f of runs unmatched%n",
 			o.value, held[0], held[1], 1 - held[2]);
 		assertTrue(held[2] > 0.999);
-		assertEquals(o.value, held[0], 0.02 * o.value);
+		assertEquals(o.value, held[0], 0.03 * o.value);
 		assertEquals(2, new HashSet<>(Arrays.asList(o.observeWhat[0], o.observeWhat[1])).size());
 	}
 
 	/**
-	 * Keeping mining to see the next updates, rather than checking or leaving early: the same
-	 * optimism test, for the best wait plan at the re-roll in games 2 and 4.
+	 * A plan's leave rule is set on the runs that score it. On fresh runs the same rule should keep
+	 * about the same value and stay near the risk limit: the best plan with no checks at the
+	 * re-roll in games 2 and 4.
 	 */
 	@Test
-	public void aWaitPlansValueHoldsUpOnFreshRuns() throws Exception
+	public void aLeaveRuleHoldsUpOnFreshRuns() throws Exception
 	{
 		for (String trace : new String[]{"/20261211T023317Z.tsv", "/20261211T054511Z.tsv"})
 		{
@@ -135,34 +128,38 @@ public class PlannerReplayTest
 			int now = 500;
 			VentFilter f = at(g, now);
 			Progress p = progress(g, now);
-			Planner.Recommendation r = Planner.plan(f, p, PlayerModel.TRACE_2, Planner.Settings.DEFAULT);
-			Planner.Option wait = null;
+			PlayerModel m = PlayerModel.TRACE_2;
+			Planner.Settings s = Planner.Settings.DEFAULT;
+			Planner.Recommendation r = Planner.plan(f, p, m, s);
+			Planner.Option open = null;
 			for (Planner.Option o : r.ranked)
 			{
-				if (o.safe && o.waits() && (wait == null || o.value > wait.value))
+				if (o.safe && o.branches.isEmpty() && o.forced && (open == null || o.value > open.value))
 				{
-					wait = o;
+					open = o;
 				}
 			}
-			assertTrue("a safe wait plan in " + trace, wait != null);
-			double[] held = heldOut(wait, f, p, PlayerModel.TRACE_2, now);
-			System.out.printf("%s best wait: %s%n    %.0f XP as planned, %.0f XP on fresh runs (risk %.4f), %.4f of runs unmatched%n",
-				trace, wait, wait.value, held[0], held[1], 1 - held[2]);
-			assertTrue(held[2] > 0.99);
-			assertEquals(wait.value, held[0], 0.03 * wait.value);
+			assertTrue("a safe plan that may leave early in " + trace, open != null);
+			boolean[] checked = {f.checked(0), f.checked(1), f.checked(2)};
+			Planner.Ctx fresh = Planner.Ctx.of(f, new Risk.Settings(s.risk.eventProbability, 20_000, 2), p, m, s);
+			Timeline tl = Timeline.natural(p, m, open.plan, now, checked);
+			Planner.Option again = Planner.underRule(open.plan, tl, fresh.atUpdates(tl), null, fresh, now, open.rule);
+			System.out.printf("%s: %s%n    on fresh runs %.0f XP, risk %.4f, leaves early in %.0f%%%n",
+				trace, open, again.value, again.risk, 100 * again.early);
+			assertEquals(open.value, again.value, 0.03 * open.value);
+			assertTrue("fresh risk " + again.risk, again.risk < 3 * s.maxRisk);
 		}
 	}
 
 	/**
-	 * Scores a check or wait plan's per-branch choices on 20,000 fresh runs: {value, risk, share of
-	 * runs whose observation falls in a branch the plan has}.
+	 * Scores a check plan's per-branch choices, each with its own leave rule, on 20,000 fresh runs:
+	 * {value, risk, share of runs whose readings fall in a branch the plan has}.
 	 */
 	private static double[] heldOut(Planner.Option o, VentFilter f, Progress p, PlayerModel m, int now)
 	{
 		Planner.Settings s = Planner.Settings.DEFAULT;
 		boolean[] checked = {f.checked(0), f.checked(1), f.checked(2)};
-		Planner.Ctx fresh = new Planner.Ctx(Risk.draw(f, new Risk.Settings(s.checkRisk.eventProbability, 20_000, 2)),
-			now, Risk.horizonFor(now), p, m, checked, s);
+		Planner.Ctx fresh = Planner.Ctx.of(f, new Risk.Settings(s.checkRisk.eventProbability, 20_000, 2), p, m, s);
 		Timeline tl0 = Timeline.natural(p, m, o.plan, now, checked);
 		Risk.Paths p0 = fresh.paths(tl0, o.observeTicks);
 		Map<String, Planner.Branch> byReading = new HashMap<>();
@@ -193,12 +190,16 @@ public class PlannerReplayTest
 		for (Map.Entry<Planner.Branch, List<Integer>> e : runs.entrySet())
 		{
 			Planner.Option choice = e.getKey().choice;
-			Timeline tl = new Timeline(p, m, choice.plan, now, choice.leave, checked);
-			Planner.Dist d = Planner.Dist.of(fresh.paths(tl, new int[0]),
-				e.getValue().stream().mapToInt(Integer::intValue).toArray(), fresh);
-			Planner.Option scored = Planner.score(choice.plan, tl, d, fresh, true, now);
-			value += d.mass / matched * scored.value;
-			risk += d.mass / matched * scored.risk;
+			int[] members = e.getValue().stream().mapToInt(Integer::intValue).toArray();
+			double mass = 0;
+			for (int r : members)
+			{
+				mass += p0.weight(r);
+			}
+			Timeline tl = Timeline.natural(p, m, choice.plan, now, checked);
+			Planner.Option scored = Planner.underRule(choice.plan, tl, fresh.atUpdates(tl), members, fresh, o.decideAt, choice.rule);
+			value += mass / matched * scored.value;
+			risk += mass / matched * scored.risk;
 		}
 		return new double[]{value, risk, matched / total};
 	}

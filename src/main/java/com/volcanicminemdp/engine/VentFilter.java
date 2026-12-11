@@ -85,6 +85,8 @@ public final class VentFilter
 
 	private int elapsed;
 	private int stability;
+	/** The stability shown just before the latest update: the last change is stability minus this. */
+	private int previousStability;
 	private final int[] observed = {UNKNOWN, UNKNOWN, UNKNOWN};
 	private int resets;
 
@@ -93,6 +95,7 @@ public final class VentFilter
 		this.settings = settings;
 		this.elapsed = elapsed;
 		this.stability = stability;
+		this.previousStability = stability;
 	}
 
 	/** The belief when the game starts: unchecked vents uniform over the start range. */
@@ -100,6 +103,17 @@ public final class VentFilter
 	{
 		VentFilter f = new VentFilter(settings, 0, MineRules.START_STABILITY);
 		f.fillUniform(settings.startLow, settings.startHigh);
+		return f;
+	}
+
+	/**
+	 * The belief just after the 5:00 re-roll: every vent unchecked and uniform over the re-roll
+	 * range, whatever came before; only the stability carries over.
+	 */
+	public static VentFilter afterReroll(Settings settings, int stability)
+	{
+		VentFilter f = new VentFilter(settings, MineRules.REROLL_TICK, stability);
+		f.fillUniform(settings.rerollLow, settings.rerollHigh);
 		return f;
 	}
 
@@ -142,6 +156,10 @@ public final class VentFilter
 		else if (!Arrays.equals(seen, observed))
 		{
 			condition(seen);
+		}
+		if (MineRules.isUpdateTick(next))
+		{
+			this.previousStability = this.stability;
 		}
 		this.stability = stability;
 		this.elapsed = next;
@@ -373,6 +391,12 @@ public final class VentFilter
 	public int stability()
 	{
 		return stability;
+	}
+
+	/** The change at the latest update, as shown (0 before the first, or when an event cancelled it). */
+	public int lastChange()
+	{
+		return stability - previousStability;
 	}
 
 	/** How many times the observations ruled out every combination and the filter started over. */

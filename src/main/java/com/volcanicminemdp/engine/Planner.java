@@ -8,22 +8,31 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 /**
  * Recommends what to do next, by expected Mining XP, without ever accepting a real chance of death.
  *
- * <p>Receding horizon: it scores a set of open-loop plans for the rest of the game (stay, or one or
- * two trips from the player's {@link PlayerModel}, plus how to leave), recommends the best, and
- * runs again as the game moves on, so only a plan's next step is ever acted on.
+ * <p>Receding horizon: it scores a set of plans for the rest of the game (stay, or one or two trips
+ * from the player's {@link PlayerModel}, plus how to leave), recommends the best, and runs again as
+ * the game moves on, so only a plan's next step is ever acted on.
+ *
+ * <p>A plan's trips are fixed when it is made. Its leaving is not: every plan carries a
+ * {@link LeaveRule}, which at each stability update projects stability over the time it would take
+ * to get out if the player stayed, from the latest change and how that change is moving, and
+ * leaves if the projection comes too close to the floor. So a plan reacts to what the updates show,
+ * as the player would. Each plan's rule is made as bold as its simulated runs allow within the risk
+ * limit. The rule sees only what the player sees; the real player, with the filter's full belief,
+ * can only do better, so a plan's value is a lower bound.
  *
  * <p>Death is not traded against XP. Dying loses the points (most of a game's XP) and the player's
- * life, so a plan may only stay in the mine while the chance that stability has fallen below a
- * safety floor stays under a small limit, counting the walk out. A plan that would pass the limit
- * gets a leave-by time instead: the latest the player can stop mining and still be out in time.
- * Risky plans therefore pay for their risk in lost mining, never in death. The floor is a margin
- * for what the model does not know (unmodelled events, prior ranges, placeholder timings).
+ * life, so a plan may only be used if the chance that stability falls below a safety floor before
+ * the player is out stays under a small limit. The floor is a margin for what the model does not
+ * know (unmodelled events, prior ranges, placeholder timings).
  *
  * <p>Value = in-game XP expected before leaving + 3.8 XP per point (with the XP bonus) times the
  * points held when out: those already held, mining until leaving, flips (50 each while any of the
@@ -32,29 +41,24 @@ import java.util.TreeSet;
  * <p>Checks are planned for what they reveal, not just their points. A check plan is a trip with
  * at least one check of an unchecked vent, then a decision: the runs are grouped by what the check
  * would show (in bins of {@link #CHECK_BIN}), and each group gets its own best safe continuation
- * (stay, one more trip, a way out, a leave-by time). The plan is worth the groups' values weighted
- * by how likely each is. Since a mid-stage trip costs the same end-of-game mining whenever it is
- * made, a check from the current stage is planned to start at once.
- *
- * <p>Waiting is planned the same way: keep mining to a coming stability update, then choose by what
- * it shows (the stability then and at the update before, in bins of {@link #STABILITY_BIN}). Without
- * this, a plan that checks nothing is valued as if the player ignored every update to come, which
- * holds it to leaving early in case the vents are bad, and makes checking look better than it is.
+ * (stay, one more trip, a way out, each with its own leave rule). The plan is worth the groups'
+ * values weighted by how likely each is. Since a mid-stage trip costs the same end-of-game mining
+ * whenever it is made, a check from the current stage is planned to start at once.
  *
  * <p>Known simplifications:
  * <ul>
- * <li>Each plan decides once, after its check or its update; what it does then is scored as if
- * nothing more were learnt. A check plan ignores the updates seen along the way.</li>
- * <li>Each group's continuation is chosen and scored on the same runs, a few hundred per group, so
- * a check plan's value is somewhat optimistic (about 3% for checking two vents at 5:00 in game 2),
- * and a group's choice can be riskier than it looks (held out, 0.9% against a 0.1% limit with 40
- * runs a group). The choices are only there to value the check: once it is seen the planner runs
- * again on the narrowed belief and can always say leave. So what a check plan commits to, and is
- * held to the risk limit on, is getting out safely if the player leaves straight after the check.</li>
- * <li>A continuation is one more trip from the menu, starting after the check's trip ends: a fix
- * made on the spot, right after a check, is not modelled unless the menu has it as one trip.</li>
- * <li>Risk is known only to the end of the current half; toggles after it are decided later and
- * not proposed, and the second half is assumed survivable (the player can always leave).</li>
+ * <li>The leave rule sees only stability; what checks reveal is used only by check plans, and each
+ * check plan decides once. Trips themselves never react to updates.</li>
+ * <li>A check plan's continuations are chosen and scored on the same runs, a few hundred per group,
+ * so its value is somewhat optimistic, and a group's choice can be riskier than it looks. Once the
+ * check is seen the planner runs again on the narrowed belief and can always say leave, so what a
+ * check plan is held to the risk limit on is getting out safely if the player leaves straight
+ * after the check.</li>
+ * <li>After an early leave, the plan's later toggles still shape the runs until the player is out.</li>
+ * <li>In the first half, plans are scored to the 5:00 re-roll and then take the second half's
+ * value from a precomputed table ({@link SecondHalf}) at the stability each run reaches and the
+ * boulder and flips the plan has by then. Without a table for the player model, the second half
+ * is assumed survivable and its mining counted as planned.</li>
  * <li>Leaving is timed from the stage the player is on ({@link PlayerModel#exitTicks}); exits
  * that check vents are timed from stage 5's boulder, so from earlier stages they cost the walk
  * there first, which overstates them somewhat.</li>
@@ -64,10 +68,13 @@ public final class Planner
 {
 	/** Width of the bins check results are grouped by. */
 	static final int CHECK_BIN = 5;
-	/** Width of the bins stability seen at an update is grouped by. */
-	static final int STABILITY_BIN = 4;
-	/** In an observation list: the stability, rather than vent 0-2. */
-	static final int STABILITY = 3;
+	/** Weights tried on how the change is moving (0: assume the latest change holds). */
+	private static final double[] TRENDS = {0, 1};
+	/** Margins searched for each plan's leave rule, above the floor. */
+	private static final double MARGIN_LOW = -60;
+	private static final double MARGIN_HIGH = 200;
+	private static final int MARGIN_STEPS = 8;
+
 	public static final class Settings
 	{
 		public static final Settings DEFAULT = new Settings(150, 10, 0.001, 10,
@@ -104,6 +111,52 @@ public final class Planner
 		}
 	}
 
+	/**
+	 * When to leave early. At a stability update the player could leave from (not mid-trip), project
+	 * stability over the updates that would come before they could be out if they stayed: each next
+	 * change is the latest change plus {@code trend} times how much it moved at this update, per
+	 * update ahead, kept within what the formula allows. Leave if the lowest projected stability is
+	 * under the floor plus {@code margin}.
+	 */
+	public static final class LeaveRule
+	{
+		/** Never leave early: stay to the plan's natural leave. */
+		public static final LeaveRule NEVER = new LeaveRule(Double.NEGATIVE_INFINITY, 0);
+
+		public final double margin;
+		public final double trend;
+
+		public LeaveRule(double margin, double trend)
+		{
+			this.margin = margin;
+			this.trend = trend;
+		}
+
+		/**
+		 * The lowest stability projected over {@code updates} updates, from {@code s} after a change
+		 * of {@code change} that moved by {@code moved} since the update before.
+		 */
+		double project(int s, int change, int moved, int updates)
+		{
+			double low = s;
+			double level = s;
+			for (int j = 1; j <= updates; j++)
+			{
+				double next = Math.max(-25, Math.min(23, change + j * trend * moved));
+				level += next;
+				low = Math.min(low, level);
+			}
+			return low;
+		}
+
+		@Override
+		public String toString()
+		{
+			return margin == Double.NEGATIVE_INFINITY ? "never early"
+				: String.format("leave when projected within %.0f of the floor%s", margin, trend == 0 ? "" : ", with the trend");
+		}
+	}
+
 	/** One scored plan. */
 	public static final class Option
 	{
@@ -117,51 +170,52 @@ public final class Planner
 		public final double risk;
 		/** Chance of collapse in the same window. */
 		public final double collapse;
-		/** The last tick of mining before walking out. */
+		/** The earliest tick any run stops mining to walk out. */
 		public final int leave;
-		/** Whether the leave time is forced early by risk. */
+		/** Chance the leave rule ends the game early. */
+		public final double early;
+		/** Whether the plan ever leaves early. */
 		public final boolean forced;
 		/** Expected points when out. */
 		public final double points;
 		/** Whether {@code risk} is within the limit. */
 		public final boolean safe;
+		/** How this plan leaves early; for a check plan, each branch has its own. */
+		public final LeaveRule rule;
 		/**
 		 * For a check plan, what to do after the check, by what it shows; empty otherwise. Then
-		 * {@link #plan} is only the check's trip, and {@link #leave} the earliest leave-by of any branch.
+		 * {@link #plan} is only the check's trip.
 		 */
 		public final List<Branch> branches;
-		/** For a check or wait plan, the tick its last observation is seen; -1 otherwise. */
+		/** For a check plan, the tick its last check is seen; -1 otherwise. */
 		public final int decideAt;
-		/** For a check or wait plan, what is observed (vent 0-2 or {@link #STABILITY}) and when. */
+		/** For a check plan, the vents checked and when, in order. */
 		final int[] observeWhat;
 		final int[] observeTicks;
 
-		private Option(Plan plan, double value, double risk, double collapse, int leave, boolean forced, double points,
-			boolean safe, List<Branch> branches, int decideAt, int[] observeWhat, int[] observeTicks)
+		private Option(Plan plan, double value, double risk, double collapse, int leave, double early, double points,
+			boolean safe, LeaveRule rule, List<Branch> branches, int decideAt, int[] observeWhat, int[] observeTicks)
 		{
-			this.observeWhat = observeWhat;
-			this.observeTicks = observeTicks;
 			this.plan = plan;
 			this.value = value;
 			this.risk = risk;
 			this.collapse = collapse;
 			this.leave = leave;
-			this.forced = forced;
+			this.early = early;
+			this.forced = early > 0;
 			this.points = points;
 			this.safe = safe;
+			this.rule = rule;
 			this.branches = branches;
 			this.decideAt = decideAt;
+			this.observeWhat = observeWhat;
+			this.observeTicks = observeTicks;
 		}
 
-		private Option(Plan plan, double value, double risk, double collapse, int leave, boolean forced, double points, boolean safe)
+		private Option(Plan plan, Eval e, boolean safe, LeaveRule rule)
 		{
-			this(plan, value, risk, collapse, leave, forced, points, safe, Collections.emptyList(), -1, new int[0], new int[0]);
-		}
-
-		/** A plan that only keeps mining to an update, then decides. */
-		public boolean waits()
-		{
-			return !branches.isEmpty() && observeWhat[observeWhat.length - 1] == STABILITY;
+			this(plan, e.value, e.risk, e.collapse, e.leave, e.early, e.points, safe, rule,
+				Collections.emptyList(), -1, new int[0], new int[0]);
 		}
 
 		/**
@@ -193,8 +247,8 @@ public final class Planner
 					StringBuilder where = new StringBuilder();
 					for (int i = 0; i < sp.length; i++)
 					{
-						where.append(i == 0 ? "" : ", ").append(label(observeWhat[i], observeTicks[i])).append(' ')
-							.append(sp[i][0]).append('-').append(Math.min(sp[i][1] + bin(observeWhat[i]) - 1, 100));
+						where.append(i == 0 ? "" : ", ").append("ABC".charAt(observeWhat[i])).append(' ')
+							.append(sp[i][0]).append('-').append(Math.min(sp[i][1] + CHECK_BIN - 1, 100));
 					}
 					out.add(String.format("%.0f%% (%s) %s", 100 * e.getValue()[0], where, e.getKey()));
 				});
@@ -204,46 +258,44 @@ public final class Planner
 		@Override
 		public String toString()
 		{
-			String head = waits() ? "keep mining to the " + decideAt + " update" : plan.toString();
 			String then = branches.isEmpty() ? ""
-				: (waits() ? "" : "; seen by " + decideAt) + ", then: " + String.join(" | ", decisions());
-			return String.format("%s%s: %.0f XP, %.0f points, P(below floor) %.4f%s%s", head, then, value, points, risk,
-				forced ? (branches.isEmpty() ? ", LEAVE BY " : ", sometimes LEAVE BY ") + leave : "", safe ? "" : " UNSAFE");
+				: "; seen by " + decideAt + ", then: " + String.join(" | ", decisions());
+			String leaving = branches.isEmpty() && early > 0
+				? String.format(", leaves early in %.0f%% (%s)", 100 * early, rule) : "";
+			return String.format("%s%s: %.0f XP, %.0f points, P(below floor) %.4f%s%s", plan, then, value, points, risk,
+				leaving, safe ? "" : " UNSAFE");
 		}
 	}
 
-	/** One group of what is observed (check readings, or stability at updates) and the best way on from it. */
+	/** One group of check results and the best way on from it. */
 	public static final class Branch
 	{
-		/** What is observed, in order: vent 0-2 or {@link #STABILITY}. */
+		/** The vents checked, in the order seen. */
 		final int[] what;
-		final int[] ticks;
-		/** The lowest value of each observation's bin. */
+		/** The lowest reading of each checked vent's bin. */
 		final int[] low;
 		public final double probability;
 		/** The full plan from now, check included, and its score given this branch. */
 		public final Option choice;
-		/** The check's trip, left out of {@link #continuation()}; null for a wait. */
 		private final Plan.Choice check;
 
-		private Branch(int[] what, int[] ticks, int[] low, double probability, Option choice, Plan.Choice check)
+		private Branch(int[] what, int[] low, double probability, Option choice, Plan.Choice check)
 		{
 			this.what = what;
-			this.ticks = ticks;
 			this.low = low;
 			this.probability = probability;
 			this.choice = choice;
 			this.check = check;
 		}
 
-		/** What is seen: "B 25-29, C 40-44", or "stability at 550 60-63". */
+		/** What the check shows: "B 25-29, C 40-44". */
 		public String seen()
 		{
 			StringBuilder s = new StringBuilder();
 			for (int i = 0; i < what.length; i++)
 			{
-				s.append(i == 0 ? "" : ", ").append(label(what[i], ticks[i])).append(' ').append(low[i])
-					.append('-').append(Math.min(low[i] + bin(what[i]) - 1, 100));
+				s.append(i == 0 ? "" : ", ").append("ABC".charAt(what[i])).append(' ').append(low[i])
+					.append('-').append(Math.min(low[i] + CHECK_BIN - 1, 100));
 			}
 			return s.toString();
 		}
@@ -254,13 +306,13 @@ public final class Planner
 			StringBuilder s = new StringBuilder();
 			for (Plan.Choice c : choice.plan.choices())
 			{
-				if (check == null || c.option != check.option || c.start != check.start)
+				if (c.option != check.option || c.start != check.start)
 				{
 					s.append(s.length() == 0 ? "" : "; ").append(c);
 				}
 			}
 			return (s.length() == 0 ? "keep mining" : s) + "; " + choice.plan.exit()
-				+ (choice.forced ? ", leave early" : "") + (choice.safe ? "" : " UNSAFE");
+				+ (choice.forced ? ", may leave early" : "") + (choice.safe ? "" : " UNSAFE");
 		}
 	}
 
@@ -268,7 +320,7 @@ public final class Planner
 	{
 		/** Safe plans best first, then unsafe ones least risky first. */
 		public final List<Option> ranked;
-		/** Keep mining with no trips and leave at the end (with a forced leave time if needed). */
+		/** Keep mining with no trips, leaving by its rule. */
 		public final Option stay;
 		/** Walk out now. */
 		public final Option leaveNow;
@@ -293,8 +345,7 @@ public final class Planner
 	public static Recommendation plan(VentFilter belief, Progress progress, PlayerModel m, Settings s)
 	{
 		int now = belief.elapsed();
-		boolean[] checked = {belief.checked(0), belief.checked(1), belief.checked(2)};
-		Ctx c = new Ctx(Risk.draw(belief, s.risk), now, Risk.horizonFor(now), progress, m, checked, s);
+		Ctx c = Ctx.of(belief, s.risk, progress, m, s);
 		Plan base = Plan.stay(m.fastestExit());
 		List<TripOption> exits = new ArrayList<>();
 		if (now >= MineRules.REROLL_TICK)
@@ -372,49 +423,31 @@ public final class Planner
 			}
 		}
 
+		// Plans are scored independently, so in parallel; the order of the results is kept.
+		List<Option> scored = plans.parallelStream().map(p -> scorePlan(p, c)).collect(Collectors.toList());
 		List<Option> options = new ArrayList<>(plans.size());
-		Option stay = null;
-		for (Plan p : plans)
+		Option stay = scored.get(0); // the base plan, first
+		for (Option o : scored)
 		{
-			Option o = scoreOpen(p, c, -1);
 			if (o != null)
 			{
 				options.add(o);
-				if (p == base)
-				{
-					stay = o;
-				}
 			}
 		}
-		Ctx cc = new Ctx(Risk.draw(belief, s.checkRisk), now, c.horizon, progress, m, checked, s);
-		for (TripOption o : m.trips)
+		Ctx cc = Ctx.of(belief, s.checkRisk, progress, m, s);
+		m.trips.parallelStream().map(o ->
 		{
-			Option adaptive = null;
 			if (o.anchor == TripOption.Anchor.START && now == 0 || o.anchor == TripOption.Anchor.AFTER && o.stage >= progress.stage)
 			{
-				adaptive = checkThenDecide(base, o, -1, exits, cc);
+				return checkThenDecide(base, o, -1, exits, cc);
 			}
-			else if (o.anchor == TripOption.Anchor.AT && o.stage == progress.stage)
+			if (o.anchor == TripOption.Anchor.AT && o.stage == progress.stage)
 			{
-				adaptive = checkThenDecide(base, o, now + 1 + progress.floatTicks, exits, cc);
+				return checkThenDecide(base, o, now + 1 + progress.floatTicks, exits, cc);
 			}
-			if (adaptive != null)
-			{
-				options.add(adaptive);
-			}
-		}
-		for (int u = now + 1; u <= Math.min(now + s.lookahead, c.horizon); u++)
-		{
-			if (MineRules.isUpdateTick(u))
-			{
-				Option wait = waitThenDecide(base, u, exits, cc);
-				if (wait != null)
-				{
-					options.add(wait);
-				}
-			}
-		}
-		Option leaveNow = scoreOpen(base, c, now);
+			return null;
+		}).collect(Collectors.toList()).stream().filter(Objects::nonNull).forEach(options::add);
+		Option leaveNow = leaveAt(base, c, now);
 		options.add(leaveNow);
 		options.sort(Comparator.comparing((Option o) -> !o.safe)
 			.thenComparingDouble(o -> o.safe ? -o.value : o.risk));
@@ -431,11 +464,20 @@ public final class Planner
 		final PlayerModel m;
 		final boolean[] checked;
 		final Settings s;
-		/** Whole-belief outcome distributions by chamber plan: exit variants share them. */
-		final Map<String, Dist> cache = new HashMap<>();
+		/** The update ticks after now, to the horizon: where the leave rule looks. */
+		final int[] updates;
+		/** Stability now, and the change at the latest update. */
+		final int stability;
+		final int change;
+		/** The second half's value, for first-half plans; null in the second half or without a table. */
+		final SecondHalf second;
+		/** Runs under each chamber plan, observed at every update: exit variants and branches share them. */
+		private final Map<String, Risk.Paths> cache = new ConcurrentHashMap<>();
 
-		Ctx(Risk.Runs runs, int now, int horizon, Progress progress, PlayerModel m, boolean[] checked, Settings s)
+		Ctx(Risk.Runs runs, int now, int horizon, Progress progress, PlayerModel m, boolean[] checked, Settings s,
+			int stability, int change, SecondHalf second)
 		{
+			this.second = second;
 			this.runs = runs;
 			this.now = now;
 			this.horizon = horizon;
@@ -443,6 +485,26 @@ public final class Planner
 			this.m = m;
 			this.checked = checked;
 			this.s = s;
+			this.stability = stability;
+			this.change = change;
+			int n = 0;
+			int[] u = new int[MineRules.GAME_TICKS / MineRules.UPDATE_PERIOD + 1];
+			for (int t = now + 1; t <= horizon; t++)
+			{
+				if (MineRules.isUpdateTick(t))
+				{
+					u[n++] = t;
+				}
+			}
+			this.updates = Arrays.copyOf(u, n);
+		}
+
+		static Ctx of(VentFilter belief, Risk.Settings runs, Progress progress, PlayerModel m, Settings s)
+		{
+			int now = belief.elapsed();
+			boolean[] checked = {belief.checked(0), belief.checked(1), belief.checked(2)};
+			return new Ctx(Risk.draw(belief, runs), now, Risk.horizonFor(now), progress, m, checked, s,
+				belief.stability(), belief.lastChange(), now < MineRules.REROLL_TICK ? SecondHalf.of(m) : null);
 		}
 
 		Risk.Paths paths(Timeline tl, int[] observe)
@@ -450,144 +512,342 @@ public final class Planner
 			return Risk.paths(runs, tl.chamberPlan(progress.chambers), horizon, s.safetyFloor, observe);
 		}
 
-		Dist all(Timeline tl)
+		/** The runs under a timeline's chamber changes, observed at every update. */
+		Risk.Paths atUpdates(Timeline tl)
 		{
 			StringBuilder key = new StringBuilder();
 			for (int[] t : tl.toggles)
 			{
 				key.append(t[0]).append(':').append(t[1]).append(' ');
 			}
-			return cache.computeIfAbsent(key.toString(), k -> Dist.of(paths(tl, new int[0]), null, this));
+			return cache.computeIfAbsent(key.toString(),
+				k -> Risk.paths(runs, tl.chamberPlan(progress.chambers), horizon, s.safetyFloor, updates, false));
 		}
 	}
 
-	/**
-	 * When runs first fall below the safety floor and when they collapse, cumulative and
-	 * conditional on a set of runs (all of them, or one branch of a check).
-	 */
-	static final class Dist
+	/** Expected outcomes of one way of leaving, over a set of runs. */
+	private static final class Eval
 	{
-		final int start;
-		final double mass;
-		private final double[] belowBy;
-		private final double[] collapseBy;
+		double value;
+		double risk;
+		double collapse;
+		double early;
+		double points;
+		int leave = Integer.MAX_VALUE;
+	}
 
-		private Dist(int start, double mass, double[] belowBy, double[] collapseBy)
+	/**
+	 * A plan's runs and what leaving at each of its decision points would be worth, ready to score
+	 * any leave rule against.
+	 */
+	private static final class Scorer
+	{
+		private final Timeline tl;
+		private final Risk.Paths paths;
+		private final int[] members;
+		private final Ctx c;
+		private final double[] cumXp;
+		private final double[] cumPoints;
+		/** The ticks the rule may leave at, ascending, before the natural leave. */
+		private final int[] decide;
+		/** {@code projected[trend][k][j]}: the rule's projection at decision k for member j, less the floor. */
+		private final float[][][] projected;
+		/** Whether runs still in at 5:00 go on into the second half (index of the 5:00 update), or -1. */
+		private final int carryAt;
+		private final double hitsAtReroll;
+		private final int flipsAtReroll;
+
+		Scorer(Timeline tl, Risk.Paths paths, int[] members, Ctx c, int earliest)
 		{
-			this.start = start;
-			this.mass = mass;
-			this.belowBy = belowBy;
-			this.collapseBy = collapseBy;
+			this.tl = tl;
+			this.paths = paths;
+			this.members = members;
+			this.c = c;
+			int last = tl.leave;
+			int u = c.updates.length - 1;
+			carryAt = c.second != null && tl.leave > MineRules.REROLL_TICK && u >= 0
+				&& c.updates[u] == MineRules.REROLL_TICK ? u : -1;
+			hitsAtReroll = SecondHalf.hitsDone(tl.stageAt(MineRules.REROLL_TICK), tl.hitsLeft[Math.min(MineRules.REROLL_TICK, last)]);
+			flipsAtReroll = c.progress.flipsUsed + tl.togglesBy(MineRules.REROLL_TICK);
+			cumXp = new double[last + 1];
+			cumPoints = new double[last + 1];
+			for (int t = c.now + 1; t <= last; t++)
+			{
+				cumXp[t] = cumXp[t - 1] + tl.xp[t];
+				cumPoints[t] = cumPoints[t - 1] + tl.points[t] + tl.bonus[t];
+			}
+
+			List<Integer> at = new ArrayList<>();
+			for (int i = 0; i < c.updates.length; i++)
+			{
+				int d = c.updates[i];
+				if (d > earliest && d < tl.leave && !tl.inTrip[d] && d + tl.exitAt(d) <= MineRules.GAME_TICKS - 1)
+				{
+					at.add(i);
+				}
+			}
+			decide = new int[at.size()];
+			for (int k = 0; k < decide.length; k++)
+			{
+				decide[k] = c.updates[at.get(k)];
+			}
+			int n = size();
+			projected = new float[TRENDS.length][decide.length][n];
+			LeaveRule[] rules = new LeaveRule[TRENDS.length];
+			for (int x = 0; x < TRENDS.length; x++)
+			{
+				rules[x] = new LeaveRule(0, TRENDS[x]);
+			}
+			int floor = c.s.safetyFloor;
+			for (int j = 0; j < n && decide.length > 0; j++)
+			{
+				int r = run(j);
+				int prev = c.stability;
+				int change = c.change;
+				int k = 0;
+				for (int i = 0; i < c.updates.length && k < decide.length; i++)
+				{
+					int seen = paths.observedStability[i][r];
+					int latest = seen - prev;
+					// The change before the re-roll says nothing about how the new vents will move.
+					boolean firstAfterReroll = c.updates[i] - MineRules.UPDATE_PERIOD == MineRules.REROLL_TICK;
+					int moved = firstAfterReroll ? 0 : latest - change;
+					prev = seen;
+					change = latest;
+					if (at.get(k) == i)
+					{
+						int d = decide[k];
+						int out = Math.min(d + MineRules.UPDATE_PERIOD + tl.exitAt(d), c.horizon);
+						int ahead = Math.max(0, (Math.min(out, MineRules.LAST_UPDATE_TICK) - d) / MineRules.UPDATE_PERIOD);
+						for (int x = 0; x < TRENDS.length; x++)
+						{
+							projected[x][k][j] = (float) (rules[x].project(seen, latest, moved, ahead) - floor);
+						}
+						k++;
+					}
+				}
+			}
 		}
 
-		/** Over {@code members} of the runs, or all of them if null. */
-		static Dist of(Risk.Paths p, int[] members, Ctx c)
+		int size()
 		{
-			int len = c.horizon - c.now + 1;
-			double[] below = new double[len];
-			double[] collapse = new double[len];
+			return members == null ? paths.size() : members.length;
+		}
+
+		int run(int j)
+		{
+			return members == null ? j : members[j];
+		}
+
+		/** Outcomes when every run leaves at {@code leave}. */
+		Eval fixed(int leave)
+		{
+			Eval e = new Eval();
 			double mass = 0;
-			int n = members == null ? p.size() : members.length;
-			for (int i = 0; i < n; i++)
+			for (int j = 0; j < size(); j++)
 			{
-				int r = members == null ? i : members[i];
-				double w = p.weight(r);
+				int r = run(j);
+				double w = paths.weight(r);
 				mass += w;
-				if (p.below[r] != Risk.Paths.NEVER)
-				{
-					below[p.below[r] - c.now] += w;
-				}
-				if (p.collapse[r] != Risk.Paths.NEVER)
-				{
-					collapse[p.collapse[r] - c.now] += w;
-				}
+				add(e, r, w, leave);
 			}
-			double b = 0;
-			double k = 0;
-			for (int t = 0; t < len; t++)
+			return finish(e, mass);
+		}
+
+		/** Outcomes under a leave rule (trend index {@code x}). */
+		Eval rule(double margin, int x)
+		{
+			Eval e = new Eval();
+			double mass = 0;
+			for (int j = 0; j < size(); j++)
 			{
-				b += below[t];
-				k += collapse[t];
-				below[t] = mass > 0 ? b / mass : 0;
-				collapse[t] = mass > 0 ? k / mass : 0;
+				int r = run(j);
+				double w = paths.weight(r);
+				mass += w;
+				int leave = tl.leave;
+				for (int k = 0; k < decide.length; k++)
+				{
+					if (projected[x][k][j] < margin)
+					{
+						leave = decide[k];
+						break;
+					}
+				}
+				if (leave < tl.leave)
+				{
+					e.early += w;
+				}
+				add(e, r, w, leave);
 			}
-			return new Dist(c.now, mass, below, collapse);
+			return finish(e, mass);
 		}
 
-		/** Chance of having been below the floor by the end of tick {@code t}. */
-		double below(int t)
+		private void add(Eval e, int r, double w, int leave)
 		{
-			return t < start ? 0 : belowBy[Math.min(t - start, belowBy.length - 1)];
+			if (carryAt >= 0 && leave == tl.leave)
+			{
+				carry(e, r, w);
+				return;
+			}
+			int out = Math.min(leave + tl.exitAt(leave), c.horizon);
+			int collapsedAt = paths.collapse[r];
+			boolean dead = paths.below[r] <= out;
+			boolean gone = collapsedAt <= out;
+			double xp = cumXp[Math.max(c.now, Math.min(leave, collapsedAt))];
+			double points = c.progress.points + cumPoints[leave] + tl.exitBonus;
+			double rate = Rewards.XP_PER_POINT * c.m.xpMultiplier;
+			e.value += w * (xp + (gone ? 0 : rate * points));
+			e.points += w * points;
+			e.risk += dead ? w : 0;
+			e.collapse += gone ? w : 0;
+			e.leave = Math.min(e.leave, leave);
 		}
 
-		/** Chance of having collapsed by the end of tick {@code t}. */
-		double collapse(int t)
+		/** A run still in at 5:00: the first half as planned, then the second half's value from the table. */
+		private void carry(Eval e, int r, double w)
 		{
-			return t < start ? 0 : collapseBy[Math.min(t - start, collapseBy.length - 1)];
+			int t = MineRules.REROLL_TICK;
+			int collapsedAt = paths.collapse[r];
+			boolean dead = paths.below[r] <= t;
+			boolean gone = collapsedAt <= t;
+			double xp = cumXp[Math.max(c.now, Math.min(t, collapsedAt))];
+			double held = c.progress.points + cumPoints[t];
+			double rate = Rewards.XP_PER_POINT * c.m.xpMultiplier;
+			double[] after = gone ? new double[2] : c.second.at(paths.observedStability[carryAt][r], hitsAtReroll, flipsAtReroll);
+			e.value += w * (xp + (gone ? 0 : rate * held + after[0]));
+			e.points += w * (held + after[1]);
+			e.risk += dead ? w : 0;
+			e.collapse += gone ? w : 0;
+			e.leave = Math.min(e.leave, tl.leave);
+		}
+
+		private static Eval finish(Eval e, double mass)
+		{
+			if (mass > 0)
+			{
+				e.value /= mass;
+				e.points /= mass;
+				e.risk /= mass;
+				e.collapse /= mass;
+				e.early /= mass;
+			}
+			return e;
+		}
+
+		/** The boldest rule within the risk limit, and its outcomes; the least risky one if none is. */
+		Object[] best()
+		{
+			double max = c.s.maxRisk;
+			Eval never = rule(Double.NEGATIVE_INFINITY, 0);
+			if (never.risk <= max || decide.length == 0)
+			{
+				return new Object[]{LeaveRule.NEVER, never};
+			}
+			Eval best = null;
+			LeaveRule bestRule = null;
+			Eval safest = null;
+			LeaveRule safestRule = null;
+			for (int x = 0; x < TRENDS.length; x++)
+			{
+				Eval high = rule(MARGIN_HIGH, x);
+				if (safest == null || high.risk < safest.risk)
+				{
+					safest = high;
+					safestRule = new LeaveRule(MARGIN_HIGH, TRENDS[x]);
+				}
+				if (high.risk > max)
+				{
+					continue;
+				}
+				double lo = MARGIN_LOW;
+				double hi = MARGIN_HIGH;
+				Eval atHi = high;
+				Eval atLo = rule(lo, x);
+				if (atLo.risk <= max)
+				{
+					hi = lo;
+					atHi = atLo;
+				}
+				else
+				{
+					for (int i = 0; i < MARGIN_STEPS; i++)
+					{
+						double mid = (lo + hi) / 2;
+						Eval e = rule(mid, x);
+						if (e.risk <= max)
+						{
+							hi = mid;
+							atHi = e;
+						}
+						else
+						{
+							lo = mid;
+						}
+					}
+				}
+				if (best == null || atHi.value > best.value)
+				{
+					best = atHi;
+					bestRule = new LeaveRule(hi, TRENDS[x]);
+				}
+			}
+			return best != null ? new Object[]{bestRule, best} : new Object[]{safestRule, safest};
+		}
+
+		/** Where in {@code TRENDS} a rule's trend is. */
+		static int trendIndex(LeaveRule rule)
+		{
+			for (int x = 0; x < TRENDS.length; x++)
+			{
+				if (TRENDS[x] == rule.trend)
+				{
+					return x;
+				}
+			}
+			throw new IllegalArgumentException("trend " + rule.trend + " is not one the planner uses");
 		}
 	}
 
-	/**
-	 * Scores an open-loop plan, leaving at {@code leaveAt}, or if that is -1 at the natural time
-	 * unless risk forces it earlier. Null if the plan cannot be carried out, or has a trip stop past
-	 * the horizon: those are decisions for the next half, made when it comes.
-	 */
-	static Option scoreOpen(Plan p, Ctx c, int leaveAt)
+	/** A plan at its natural timeline with its boldest safe leave rule; null if it cannot be made. */
+	static Option scorePlan(Plan p, Ctx c)
 	{
-		Timeline tl = leaveAt >= 0 ? new Timeline(c.progress, c.m, p, c.now, leaveAt, c.checked)
-			: Timeline.natural(c.progress, c.m, p, c.now, c.checked);
+		Timeline tl = Timeline.natural(c.progress, c.m, p, c.now, c.checked);
 		if (!tl.valid || tl.lastStop > c.horizon)
 		{
 			return null;
 		}
-		return score(p, tl, c.all(tl), c, leaveAt >= 0, c.now);
+		return closed(p, tl, c.atUpdates(tl), null, c, c.now);
 	}
 
 	/**
-	 * Scores a plan whose timeline (at its natural or a fixed leave time) is {@code tl}, against an
-	 * outcome distribution. Unless the leave time is fixed, it is brought forward to the latest that
-	 * keeps the risk within the limit, but not before {@code earliest}.
+	 * Scores a plan over {@code members} of the runs (all if null), choosing its leave rule; the
+	 * rule may leave only at updates after {@code earliest}.
 	 */
-	static Option score(Plan p, Timeline tl, Dist d, Ctx c, boolean leaveFixed, int earliest)
+	static Option closed(Plan p, Timeline tl, Risk.Paths paths, int[] members, Ctx c, int earliest)
 	{
-		Settings s = c.s;
-		Timeline full = tl; // its exit times hold for any earlier leave
-		int natural = tl.leave;
-		int leave = natural;
-		boolean forced = false;
-		if (!leaveFixed && d.below(Math.min(natural + full.exitAt(natural), c.horizon)) > s.maxRisk)
-		{
-			int latest = -1;
-			for (int t = Math.min(natural, c.horizon); t >= earliest; t--)
-			{
-				if (d.below(Math.min(t + full.exitAt(t), c.horizon)) <= s.maxRisk)
-				{
-					latest = t;
-					break;
-				}
-			}
-			leave = latest < 0 ? earliest : latest;
-			forced = true;
-			tl = new Timeline(c.progress, c.m, p, c.now, leave, c.checked);
-			if (!tl.valid)
-			{
-				return null; // a planned stop would come after the forced leave
-			}
-		}
+		Object[] b = new Scorer(tl, paths, members, c, earliest).best();
+		Eval e = (Eval) b[1];
+		return new Option(p, e, e.risk <= c.s.maxRisk, (LeaveRule) b[0]);
+	}
 
-		int out = Math.min(leave + full.exitAt(leave), c.horizon);
-		double inGame = 0;
-		double gained = 0;
-		for (int t = c.now + 1; t <= leave; t++)
+	/** Scores a plan under a given leave rule, as chosen elsewhere: to test a choice on fresh runs. */
+	static Option underRule(Plan p, Timeline tl, Risk.Paths paths, int[] members, Ctx c, int earliest, LeaveRule rule)
+	{
+		Scorer sc = new Scorer(tl, paths, members, c, earliest);
+		Eval e = rule == LeaveRule.NEVER ? sc.rule(Double.NEGATIVE_INFINITY, 0) : sc.rule(rule.margin, Scorer.trendIndex(rule));
+		return new Option(p, e, e.risk <= c.s.maxRisk, rule);
+	}
+
+	/** Walking out at {@code leave}; null if that cannot be done. */
+	static Option leaveAt(Plan p, Ctx c, int leave)
+	{
+		Timeline tl = new Timeline(c.progress, c.m, p, c.now, leave, c.checked);
+		if (!tl.valid)
 		{
-			inGame += (1 - d.collapse(t - 1)) * tl.xp[t];
-			gained += tl.points[t];
+			return null;
 		}
-		double points = c.progress.points + gained + tl.bonusPoints;
-		double survive = 1 - d.collapse(out);
-		double value = inGame + Rewards.XP_PER_POINT * c.m.xpMultiplier * survive * points;
-		double risk = d.below(out);
-		return new Option(p, value, risk, d.collapse(out), leave, forced, points, risk <= s.maxRisk);
+		Eval e = new Scorer(tl, c.atUpdates(tl), null, c, Integer.MAX_VALUE).fixed(leave);
+		return new Option(p, e, e.risk <= c.s.maxRisk, LeaveRule.NEVER);
 	}
 
 	/** Safe beats unsafe; then more value if safe, less risk if not. */
@@ -666,65 +926,13 @@ public final class Planner
 			ticks[i] = looks.get(i)[0];
 			what[i] = looks.get(i)[1];
 		}
-		int afterTrip = trip.anchor == TripOption.Anchor.AT ? start + Timeline.ceil(trip.total) : -1;
-		return decideAfter(first, tl0, what, ticks, afterTrip, first.choices().get(0), exits, c);
-	}
-
-	/**
-	 * Keep mining to the update at {@code update}, then the best way on for each thing it could show:
-	 * the stability then, and at the update before if that is still to come. Null if the player
-	 * could not stay that long.
-	 */
-	static Option waitThenDecide(Plan base, int update, List<TripOption> exits, Ctx c)
-	{
-		Timeline tl0 = Timeline.natural(c.progress, c.m, base, c.now, c.checked);
-		if (!tl0.valid || tl0.leave < update)
-		{
-			return null;
-		}
-		int before = update - MineRules.UPDATE_PERIOD;
-		boolean two = before > c.now;
-		int[] what = two ? new int[]{STABILITY, STABILITY} : new int[]{STABILITY};
-		int[] ticks = two ? new int[]{before, update} : new int[]{update};
-		return decideAfter(base, tl0, what, ticks, -1, null, exits, c);
-	}
-
-	/** The bin observation {@code i} of run {@code r} falls in: its lowest value. */
-	static int seenBy(Risk.Paths p, int r, int i, int what)
-	{
-		if (what == STABILITY)
-		{
-			return Math.floorDiv(Math.min(p.observedStability[i][r], MineRules.MAX_STABILITY), STABILITY_BIN) * STABILITY_BIN;
-		}
-		return vent(p.observed[i][r], what) / CHECK_BIN * CHECK_BIN;
-	}
-
-	private static int bin(int what)
-	{
-		return what == STABILITY ? STABILITY_BIN : CHECK_BIN;
-	}
-
-	private static String label(int what, int tick)
-	{
-		return what == STABILITY ? "stability at " + tick : String.valueOf("ABC".charAt(what));
-	}
-
-	/**
-	 * Groups the runs by what is observed at {@code ticks} under {@code first}, and gives each group
-	 * its best way on from the last observation: {@code first} as it is, or with one more trip, each
-	 * with every way out. Held to the risk limit only on leaving straight after the last
-	 * observation, since the planner runs again then. {@code afterTrip}: a tick to also try starting
-	 * a trip at (when a check's own trip is back), or -1.
-	 */
-	private static Option decideAfter(Plan first, Timeline tl0, int[] what, int[] ticks, int afterTrip, Plan.Choice check,
-		List<TripOption> exits, Ctx c)
-	{
 		int decide = ticks[ticks.length - 1];
+
+		// Group the runs by what the checks show.
 		Risk.Paths p0 = c.paths(tl0, ticks);
-		int runs = p0.size();
 		Map<String, List<Integer>> groups = new TreeMap<>();
 		Map<String, int[]> lowOf = new HashMap<>();
-		for (int r = 0; r < runs; r++)
+		for (int r = 0; r < p0.size(); r++)
 		{
 			int[] low = new int[ticks.length];
 			for (int i = 0; i < ticks.length; i++)
@@ -743,7 +951,8 @@ public final class Planner
 			lows.add(lowOf.get(g.getKey()));
 		}
 
-		// The ways on: none, or one more trip decided after the observation, each with every way out.
+		// The ways on: none, or one more trip decided after the check, each with every way out.
+		int afterTrip = trip.anchor == TripOption.Anchor.AT ? start + Timeline.ceil(trip.total) : -1;
 		List<Plan> next = new ArrayList<>();
 		next.add(first);
 		for (TripOption o : c.m.trips)
@@ -772,7 +981,6 @@ public final class Planner
 		}
 
 		Option[] best = new Option[members.size()];
-		Dist[] dists = new Dist[members.size()];
 		for (Plan q : next)
 		{
 			Timeline tlq = Timeline.natural(c.progress, c.m, q, c.now, c.checked);
@@ -780,11 +988,7 @@ public final class Planner
 			{
 				continue;
 			}
-			Risk.Paths pq = c.paths(tlq, new int[0]);
-			for (int b = 0; b < dists.length; b++)
-			{
-				dists[b] = Dist.of(pq, members.get(b), c);
-			}
+			Risk.Paths pq = c.atUpdates(tlq);
 			List<Plan> variants = new ArrayList<>();
 			variants.add(q);
 			for (TripOption x : exits)
@@ -798,10 +1002,10 @@ public final class Planner
 				{
 					continue;
 				}
-				for (int b = 0; b < dists.length; b++)
+				for (int b = 0; b < best.length; b++)
 				{
-					Option o = score(v, tlv, dists[b], c, false, decide);
-					if (o != null && better(o, best[b]))
+					Option o = closed(v, tlv, pq, members.get(b), c, decide);
+					if (better(o, best[b]))
 					{
 						best[b] = o;
 					}
@@ -810,19 +1014,17 @@ public final class Planner
 		}
 
 		double total = 0;
-		for (int[] g : members)
+		for (int r = 0; r < p0.size(); r++)
 		{
-			for (int r : g)
-			{
-				total += p0.weight(r);
-			}
+			total += p0.weight(r);
 		}
+		Plan.Choice check = first.choices().get(0);
 		List<Branch> branches = new ArrayList<>();
 		double value = 0;
 		double collapse = 0;
 		double points = 0;
+		double early = 0;
 		int leave = Integer.MAX_VALUE;
-		boolean forced = false;
 		for (int b = 0; b < best.length; b++)
 		{
 			if (best[b] == null)
@@ -836,21 +1038,29 @@ public final class Planner
 			}
 			double pb = w / total;
 			Option o = best[b];
-			branches.add(new Branch(what, ticks, lows.get(b), pb, o, check));
+			branches.add(new Branch(what, lows.get(b), pb, o, check));
 			value += pb * o.value;
 			collapse += pb * o.collapse;
 			points += pb * o.points;
+			early += pb * o.early;
 			leave = Math.min(leave, o.leave);
-			forced |= o.forced;
 		}
-		if (check == null && branches.stream().map(b -> b.choice.plan + "@" + b.choice.leave).distinct().count() == 1)
+		// Held to the limit on leaving straight after the check; what follows is re-planned then.
+		int out = Math.min(decide + tl0.exitAt(decide), c.horizon);
+		double prefixRisk = 0;
+		for (int r = 0; r < p0.size(); r++)
 		{
-			return null; // a wait that changes nothing is just staying
+			prefixRisk += p0.below[r] <= out ? p0.weight(r) : 0;
 		}
-		// Held to the limit on leaving straight after the observation; what follows is re-planned then.
-		double prefixRisk = Dist.of(p0, null, c).below(Math.min(decide + tl0.exitAt(decide), c.horizon));
-		return new Option(first, value, prefixRisk, collapse, leave, forced, points, prefixRisk <= c.s.maxRisk,
-			Collections.unmodifiableList(branches), decide, what, ticks);
+		prefixRisk /= total;
+		return new Option(first, value, prefixRisk, collapse, leave, early, points, prefixRisk <= c.s.maxRisk,
+			LeaveRule.NEVER, Collections.unmodifiableList(branches), decide, what, ticks);
+	}
+
+	/** The bin a check of vent {@code what} (observation {@code i}) of run {@code r} falls in: its lowest value. */
+	static int seenBy(Risk.Paths p, int r, int i, int what)
+	{
+		return vent(p.observed[i][r], what) / CHECK_BIN * CHECK_BIN;
 	}
 
 	private static void addIfPossible(List<Plan> next, Plan first, TripOption o, int start)

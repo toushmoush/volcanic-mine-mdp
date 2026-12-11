@@ -352,12 +352,18 @@ public final class Risk
 		final int[] collapse;
 		/** The lowest stability each run reaches, 0 for collapse. */
 		final int[] lowest;
-		/** {@code observed[i][r]}: run r's vents (packed) at the end of the i-th observation tick. */
+		/**
+		 * {@code observed[i][r]}: run r's vents (packed) at the end of the i-th observation tick; null
+		 * if only stability was kept.
+		 */
 		final int[][] observed;
-		/** {@code observedStability[i][r]}: run r's stability at the end of the i-th observation tick. */
-		final int[][] observedStability;
+		/**
+		 * {@code observedStability[i][r]}: run r's stability at the end of the i-th observation tick
+		 * (at most 100; a byte, since plans' runs are kept at every update).
+		 */
+		final byte[][] observedStability;
 
-		private Paths(Runs runs, int[] below, int[] collapse, int[] lowest, int[][] observed, int[][] observedStability)
+		private Paths(Runs runs, int[] below, int[] collapse, int[] lowest, int[][] observed, byte[][] observedStability)
 		{
 			this.runs = runs;
 			this.below = below;
@@ -383,6 +389,12 @@ public final class Risk
 	 * outcome, and its vents at each of {@code observeTicks} (ascending, from start to horizon).
 	 */
 	public static Paths paths(Runs runs, ChamberPlan plan, int horizon, int floor, int[] observeTicks)
+	{
+		return paths(runs, plan, horizon, floor, observeTicks, true);
+	}
+
+	/** As above; {@code keepVents} false keeps only stability at the observation ticks. */
+	public static Paths paths(Runs runs, ChamberPlan plan, int horizon, int floor, int[] observeTicks, boolean keepVents)
 	{
 		int start = runs.start;
 		if (horizon < start || horizon > horizonFor(start))
@@ -425,8 +437,8 @@ public final class Risk
 		int[] belowTick = new int[size];
 		int[] collapseTick = new int[size];
 		int[] lowestOf = new int[size];
-		int[][] observed = new int[observeTicks.length][size];
-		int[][] observedStability = new int[observeTicks.length][size];
+		int[][] observed = keepVents ? new int[observeTicks.length][size] : null;
+		byte[][] observedStability = new byte[observeTicks.length][size];
 		for (int r = 0; r < size; r++)
 		{
 			int packed = runs.vents[r];
@@ -443,8 +455,7 @@ public final class Risk
 			{
 				while (o < observeTicks.length && observeTicks[o] < ticks[i])
 				{
-					observedStability[o][r] = s;
-					observed[o++][r] = a << 16 | b << 8 | c;
+					observe(observed, observedStability, o++, r, a << 16 | b << 8 | c, s);
 				}
 				boolean event = eventIndex[i] >= 0 && (bits >>> eventIndex[i] & 1) != 0;
 				if (move[i] && !event)
@@ -471,13 +482,21 @@ public final class Risk
 			}
 			while (o < observeTicks.length)
 			{
-				observedStability[o][r] = s;
-				observed[o++][r] = a << 16 | b << 8 | c;
+				observe(observed, observedStability, o++, r, a << 16 | b << 8 | c, s);
 			}
 			belowTick[r] = below;
 			collapseTick[r] = collapsed;
 			lowestOf[r] = min;
 		}
 		return new Paths(runs, belowTick, collapseTick, lowestOf, observed, observedStability);
+	}
+
+	private static void observe(int[][] vents, byte[][] stability, int i, int r, int packed, int s)
+	{
+		if (vents != null)
+		{
+			vents[i][r] = packed;
+		}
+		stability[i][r] = (byte) Math.max(-100, Math.min(MineRules.MAX_STABILITY, s));
 	}
 }

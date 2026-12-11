@@ -193,13 +193,22 @@ recorded at 89 Mining with a dragon pickaxe.
     combinations just after the re-roll.
   - Not done: starting mid-game (needs T0 from the timer varbit), wiring into the plugin.
   - Done: `Planner.plan(belief, Progress, PlayerModel, settings)`. Receding horizon: it scores
-    open-loop plans for the rest of the game (stay, or one or two trips from the player's trip
-    menu, plus how to leave), recommends the best, and re-plans as the game moves on.
+    plans for the rest of the game (stay, or one or two trips from the player's trip menu, plus
+    how to leave), recommends the best, and re-plans as the game moves on.
   - **Death is a hard limit, not a cost.** Dying loses the points (most of a game's XP) and the
     character, so a plan may stay only while P(stability below a safety floor of 10, by the time
-    the player is out) is at most 0.1%. A plan that would pass that gets a leave-by time (the
-    latest it can stop mining and still walk out in time), so risk is paid for in lost mining.
-    The floor is a margin for what the model does not know.
+    the player is out) is at most 0.1%. The floor is a margin for what the model does not know.
+  - **Every plan leaves by a rule, not a time** (`Planner.LeaveRule`). One bad update cannot
+    always be escaped before the next one, and a slow fall that is about to turn need not end the
+    game (the user), so the rule reads the update history: at each update the player is not
+    mid-trip, project stability over the updates that land before they could be out if they
+    stayed, starting from the latest change and moving on by how much it just moved (the
+    "trend"; stability's change shifts by about 2 per vent per update), clamped to −25..+23. Leave
+    if the projected low is within a margin of the floor. Each plan gets the boldest margin, with
+    or without the trend, that keeps it within the 0.1% limit, found by bisection on its runs.
+    Plans that are safe without leaving never leave. The change before the re-roll is not carried
+    into the first update after it. (The first version gave each plan a fixed leave-by time, as
+    if the player would ignore every update to come; that forced early exits in most runs.)
   - Trips are stage-anchored (`TripOption`): from the game start, out from stage k and back, or
     instead of the walk from stage k to k + 1, and the exit. Where the player is depends on the
     stage and the map is wide, so a trip is timed from a stage, not from a point. Times come from
@@ -276,46 +285,48 @@ recorded at 89 Mining with a dragon pickaxe.
   - Plans may not put a stop past the end of the current half: those are next half's decisions.
   - **Checks are planned for what they reveal** (`Planner.checkThenDecide`). A check plan is a trip
     checking at least one unchecked vent, then one decision: runs (16,000 for these) are grouped
-    by the readings in bins of 5, and each group gets its best safe way on (stay, one more trip,
-    a way out, a leave-by). Its value is the groups' values weighted by their chance. A check
-    from the current stage starts at once, since a mid-stage trip costs the same whenever made.
-    - At 5:00 in game 2 (nothing checked, every chamber open) the open-loop best was a fix and
-      leave by 604, 3,940 XP; checking B and C first, then deciding, is worth 7,864.
-    - Choosing per group and scoring on the same runs is optimistic. Held out (fresh runs, seed
-      2), the same choices score 7,861, but their risk is 0.18% against the 0.1% limit (0.9%
-      with 4,000 runs, 40 a group, which is why check plans get more runs). The choices only
-      value the check: once it is seen the planner runs again on the narrowed belief. So a check
-      plan is held to the limit on leaving straight after the check, which it commits to.
-    - The test `aCheckPlansValueHoldsUpOnFreshRuns` keeps this honest.
-  - **Waiting is planned the same way** (`Planner.waitThenDecide`): keep mining to a coming
-    update (each one in the lookahead), then group the runs by the stability seen there and at
-    the update before (bins of 4) and choose per group. Before this, a plan without checks was
-    scored as if the player would ignore every update to come, which forced early leave-bys and
-    made checks look better than they are (the user's objection: "finish stage 3 first, then
-    fix or leave if needed" had no fair baseline).
-    - At 5:00 in game 2 waiting to the 575 update is worth 8,102 XP, level with the stage 3
-      detour to check B and C (8,078): that check's earlier 2× lead over no checks was the bias.
-    - At 5:00 in game 4 (stability 93, rising to the cap) checks scored 10,441 for the detour
-      and 9,830 checking on the 3→4 float against 6,947 waiting. That gap is mostly the planner,
-      not the cap: after its one decision a wait plan is open-loop again. A rule that just keeps
-      mining and leaves at the first update showing stability below 80 is worth 10,143 there
-      with no run below the floor (and leaves early in 72% of runs, since nothing is fixed with
-      every chamber open). Updates at the cap still show a drop as soon as it starts.
-    - The same rule in game 2 (stability 63): 7,125 at a threshold of 75 (risk 0.07%). Doing
-      nothing at 5:00 with every chamber open puts 45% of runs below the floor by the end; it is
-      fixing, not leaving, that lets a game run to the end.
-    - Held out like check plans (`aWaitPlansValueHoldsUpOnFreshRuns`): 8,092 and 6,945.
+    by the readings in bins of 5, and each group gets its best way on (stay, one more trip, a way
+    out), each with its own leave rule. Its value is the groups' values weighted by their chance.
+    A check from the current stage starts at once, since a mid-stage trip costs the same whenever
+    made. A check plan is held to the limit on leaving straight after the check, which it commits
+    to; the choices after it only value the check, since the planner runs again on what is seen.
+    - Choosing per group on the same runs is optimistic; `PlannerReplayTest` re-scores check
+      plans and leave rules on fresh runs (seed 2) and requires the value within 3%.
+  - **Waiting is a leave rule, not a plan of its own.** "Keep mining and see what the updates
+    say" was first planned like a check (`waitThenDecide`, one decision at a coming update); the
+    leave rule replaced it, since it decides at every update.
+    - At 5:00 in game 2 (stability 63, nothing checked, every chamber open): fixed leave-by times
+      gave 3,940 XP for the best plan without checks, a check detour 8,078, one wait 8,102. With
+      leave rules the best is fixing A from stage 3 and flipping B on the 3→4 float: 11,213 XP,
+      0.08% risk, leaving early in 17% of runs (11,215 on fresh runs). In game 4 at 5:00: 12,335,
+      fresh 12,339. Doing nothing after 5:00 with every chamber open still puts 45% of runs below
+      the floor by the end; it is fixing, not leaving, that lets a game run to the end.
+  - **Chambers at 5:00 do not matter** (the user's point, checked). The re-roll draws each vent
+    evenly from 25–75 and every rule is symmetric about 50, so any setting is right half the time:
+    doing nothing after 5:00 puts 44.5–44.8% of runs below 10 whatever the chambers, and the
+    planner's second-half value moved by at most 1.6% across all eight settings (blocking costs a
+    rock, unblocking does not).
+  - **The first half sees the second** (`SecondHalf`). First-half plans are scored to the re-roll;
+    each run still in at 5:00 then takes the second half's expected XP and points from a table at
+    the stability it reached and the boulder progress and flips the plan has by then (points held
+    at 5:00 are added on top, kept or lost with the run). The table is the planner's own best plan
+    at 5:00 on a grid (stability 10–100 by 10, hits done 0–225 by 15, flips used 0–6 by 2; 640
+    entries, about 7 minutes), with every chamber open, interpolated between points. It lives in
+    `src/main/resources` and must be rebuilt (`./gradlew buildSecondHalf`) after changing the
+    model, rules or planner; `SecondHalfTest` recomputes two entries and fails on a stale table.
+    Second-half death risk is not added to first-half plans: the table's plans already keep it
+    under the limit. Game 2's first-half values fell by 350–950 XP against assuming the second
+    half survivable and mined as planned.
+  - Plans are scored in parallel: about 2 s at tick 50 and 1 s at 5:00 on this machine.
   - Known gaps, most important first:
-    1. Each plan decides once. What it does after its check or update is scored as if nothing
-       more were learnt, so "wait, then check" gets no credit for the check's information, and
-       a check plan ignores the updates seen along the way. A fix right after a check, on the
-       spot, is not a continuation unless the trip menu has it as one trip; after a check the
-       menu's trips start from the boulder again.
-    2. Chambers carry over the re-roll, but the first half's plans do not see what a blocked
-       chamber costs in the second half.
-    3. Exit times from stages 2 and 3 are estimates, and exits with checks from stages 1-4 are
+    1. A check plan decides once after its check; what it does next is scored as if nothing more
+       were learnt from checks (updates are read, by the leave rule). A fix right after a check,
+       on the spot, is not a continuation unless the trip menu has it as one trip.
+    2. Exit times from stages 2 and 3 are estimates, and exits with checks from stages 1-4 are
        built from stage 5's.
-    4. Most trip times are one other player's estimates; only one trip is measured.
+    3. Most trip times are one other player's estimates. Trips should become sums of measured
+       legs between landmarks (a fixed table, not one that learns as the user plays).
+    4. Nothing is shown in game yet: the plugin only records.
 - A planner that evaluates a small set of candidate plans against the posterior, by expected XP.
 - A trace recorder (off by default) that writes each game to a file, to confirm the model. Hub
   plugins must do file I/O through `net.runelite.client.util.Filepath`, never `java.io`.

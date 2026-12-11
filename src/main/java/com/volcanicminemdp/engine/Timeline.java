@@ -17,16 +17,25 @@ import java.util.List;
  */
 final class Timeline
 {
+	/** Expected points from mining on each tick (the completion bonus included). */
 	final double[] points = new double[MineRules.GAME_TICKS + 1];
 	final double[] xp = new double[MineRules.GAME_TICKS + 1];
+	/** Flip and check points earned on each tick by trips' stops (not the exit's). */
+	final double[] bonus = new double[MineRules.GAME_TICKS + 1];
+	/** Whether the player is away on a trip on each tick, so cannot simply walk out from the boulder. */
+	final boolean[] inTrip = new boolean[MineRules.GAME_TICKS + 1];
+	/** Hits left in the stage being mined at the end of each tick. */
+	final double[] hitsLeft = new double[MineRules.GAME_TICKS + 1];
 	/** {tick, chamber} for each toggle, in tick order. */
 	final List<int[]> toggles = new ArrayList<>();
 	/** {tick, vent} for each check, in tick order. */
 	final List<int[]> checks = new ArrayList<>();
 	/** The last tick of mining: the player starts leaving after it. */
 	final int leave;
-	/** Flip and check points the plan earns. */
+	/** Flip and check points the plan earns, the exit's included. */
 	final int bonusPoints;
+	/** Check points the exit earns (stops on the way out). */
+	final int exitBonus;
 	/** False if the plan cannot be carried out as given (a trip at the wrong stage, a stop after leaving). */
 	final boolean valid;
 	/** The last tick of any trip's stop before leaving, or -1. */
@@ -56,6 +65,23 @@ final class Timeline
 		return new Timeline(progress, m, plan, from, from, checkedNow);
 	}
 
+	/** The stage being mined or walked to on tick {@code t} (from the start to leaving). */
+	int stageAt(int t)
+	{
+		return stageAt[Math.max(from, Math.min(t, leave))];
+	}
+
+	/** Chamber toggles made by the end of tick {@code t}. */
+	int togglesBy(int t)
+	{
+		int n = 0;
+		for (int[] x : toggles)
+		{
+			n += x[0] <= t ? 1 : 0;
+		}
+		return n;
+	}
+
 	/** Ticks to get out from the boulder of the stage on tick {@code t} (at most the leave tick). */
 	int exitAt(int t)
 	{
@@ -74,11 +100,13 @@ final class Timeline
 		int stage = progress.stage;
 		double hits = progress.hitsLeft;
 		int busy = progress.floatTicks;
+		int tripBusy = 0;
 		Plan.Choice start = plan.find(TripOption.Anchor.START, 0);
 		if (start != null)
 		{
 			ok &= from == 0;
 			busy += ceil(start.option.extra());
+			tripBusy = ceil(start.option.extra());
 			schedule(stops, start.option, from);
 		}
 		List<Plan.Choice> at = new ArrayList<>();
@@ -101,15 +129,23 @@ final class Timeline
 
 		double rate = 1 / m.ticksPerHit;
 		stageAt[from] = stage;
+		hitsLeft[from] = hits;
 		for (int t = from + 1; t <= leave; t++)
 		{
 			stageAt[t] = stage;
+			hitsLeft[t] = hits;
 			if (nextAt < at.size() && at.get(nextAt).start == t)
 			{
 				Plan.Choice c = at.get(nextAt++);
 				ok &= busy == 0 && stage == c.option.stage;
 				busy += ceil(c.option.total);
+				tripBusy = Math.max(tripBusy, ceil(c.option.total));
 				schedule(stops, c.option, t);
+			}
+			inTrip[t] = tripBusy > 0;
+			if (tripBusy > 0)
+			{
+				tripBusy--;
 			}
 			if (busy > 0)
 			{
@@ -124,6 +160,7 @@ final class Timeline
 			points[t] += h * m.pointsPerHit(stage);
 			xp[t] += h * m.xpPerHit(stage);
 			hits -= h;
+			hitsLeft[t] = hits;
 			if (hits <= 1e-9)
 			{
 				int done = stage++;
@@ -139,6 +176,7 @@ final class Timeline
 				if (after != null)
 				{
 					busy += ceil(after.option.extra());
+					tripBusy = busy;
 					schedule(stops, after.option, t);
 					afterDone[done] = t;
 				}
@@ -163,13 +201,19 @@ final class Timeline
 		// Leaving later than the last tick of play, or too late to be out by 0:00, is not possible,
 		// except leaving right now.
 		ok &= leave == from || leave <= Rewards.LAST_ACTION_TICK && leave + exitAt(leave) <= MineRules.GAME_TICKS - 1;
+		int exitFrom = stops.size();
 		schedule(stops, plan.exit(), leave + ceil(m.exitShift(plan.exit(), stageAt[leave])));
+		for (int i = exitFrom; i < stops.size(); i++)
+		{
+			stops.get(i)[3] = 1;
+		}
 
 		stops.sort(Comparator.comparingInt(s -> s[0]));
 		boolean[] checked = checkedNow.clone();
 		boolean rerolled = from >= MineRules.REROLL_TICK;
-		int flips = 0;
-		int checkPoints = 0;
+		int flipsLeft = Math.max(0, Rewards.MAX_FLIPS - progress.flipsUsed);
+		int total = 0;
+		int fromExit = 0;
 		for (int[] s : stops)
 		{
 			if (!rerolled && s[0] >= MineRules.REROLL_TICK)
@@ -177,10 +221,15 @@ final class Timeline
 				rerolled = true;
 				Arrays.fill(checked, false);
 			}
+			int earned = 0;
 			if (s[1] == TripOption.Kind.TOGGLE.ordinal())
 			{
 				toggles.add(new int[]{s[0], s[2]});
-				flips++;
+				if (flipsLeft > 0)
+				{
+					flipsLeft--;
+					earned = Rewards.FLIP_POINTS;
+				}
 			}
 			else
 			{
@@ -188,11 +237,21 @@ final class Timeline
 				if (!checked[s[2]])
 				{
 					checked[s[2]] = true;
-					checkPoints += Rewards.CHECK_POINTS;
+					earned = Rewards.CHECK_POINTS;
 				}
 			}
+			total += earned;
+			if (s[3] == 1)
+			{
+				fromExit += earned;
+			}
+			else if (s[0] <= MineRules.GAME_TICKS)
+			{
+				bonus[s[0]] += earned;
+			}
 		}
-		this.bonusPoints = checkPoints + Rewards.FLIP_POINTS * Math.min(flips, Math.max(0, Rewards.MAX_FLIPS - progress.flipsUsed));
+		this.bonusPoints = total;
+		this.exitBonus = fromExit;
 		this.valid = ok;
 	}
 
@@ -200,7 +259,7 @@ final class Timeline
 	{
 		for (int i = 0; i < o.stops(); i++)
 		{
-			stops.add(new int[]{leftAt + ceil(o.offsets[i]), o.kinds[i].ordinal(), o.targets[i]});
+			stops.add(new int[]{leftAt + ceil(o.offsets[i]), o.kinds[i].ordinal(), o.targets[i], 0});
 		}
 	}
 

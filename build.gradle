@@ -70,3 +70,11 @@ tasks.register('shadowJar', Jar) {
 	archiveClassifier.set('shadow')
 	archiveFileName.set("${rootProject.name}-${project.version}-all.jar")
 }
+
+// The second half's value from 5:00, by what carries over the re-roll. Rebuild after changing the
+// player model, the rules or the planner (a test recomputes entries to catch a stale table).
+tasks.register('buildSecondHalf', JavaExec) {
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'com.volcanicminemdp.engine.SecondHalfBuilder'
+	args "${projectDir}/src/main/resources/com/volcanicminemdp/engine/second-half-trace2.tsv"
+}
