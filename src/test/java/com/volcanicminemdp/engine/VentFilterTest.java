@@ -50,11 +50,13 @@ public class VentFilterTest
 			truth = Simulator.step(truth, false);
 			f.advance(0, false, truth.ventA(), truth.ventB(), UNKNOWN, truth.stability());
 		}
-		// Every surviving C must reproduce the observed change (the first update carries the bonus).
-		int observedChange = truth.stability() - 50 - MineRules.FIRST_UPDATE_BONUS;
-		f.forEach((a, b, c, p) -> assertEquals(observedChange, MineRules.stabilityChange(a, b, c)));
+		// Every surviving C must reproduce the observed change, with or without the first update's
+		// +1 (seen in two games of three).
+		int observedChange = truth.stability() - 50;
+		f.forEach((a, b, c, p) -> assertTrue(MineRules.stabilityChange(a, b, c) == observedChange
+			|| MineRules.stabilityChange(a, b, c) + 1 == observedChange));
 		assertTrue(f.marginal(2)[truth.ventC()] > 0);
-		assertTrue("C narrowed to " + f.candidates(), f.candidates() < 10);
+		assertTrue("C narrowed to " + f.candidates(), f.candidates() < 15); // about twice what one formula allows
 	}
 
 	@Test

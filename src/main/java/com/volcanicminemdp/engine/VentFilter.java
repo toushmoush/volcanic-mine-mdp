@@ -17,6 +17,13 @@ public final class VentFilter
 {
 	/** Vent value meaning "not checked": the varbit reads 127. */
 	public static final int UNKNOWN = -1;
+	/**
+	 * Chance that a stability update comes out 1 above the formula. Every misfit in four games was
+	 * exactly that: the first update in games 1 and 2 (but not 4), t=600 in game 1, t=475 in game 4.
+	 * Rare later in a game; about even at the first update.
+	 */
+	static final double PLUS_ONE = 0.03;
+	static final double FIRST_PLUS_ONE = 0.5;
 
 	private static final int N = MineRules.VENT_MAX + 1;
 
@@ -182,8 +189,28 @@ public final class VentFilter
 							nb = Simulator.ventB(moved);
 							nc = Simulator.ventC(moved);
 						}
-						int s = Simulator.nextStability(stability, na, nb, nc, next, false);
-						addIfConsistent(na, nb, nc, s, w * (1 - pEvent), seen, shown, nLow, nHigh);
+						if (MineRules.isUpdateTick(next))
+						{
+							// The formula, or 1 above it now and then (see PLUS_ONE).
+							int raw = stability + MineRules.stabilityChange(na, nb, nc);
+							int s0 = Math.min(MineRules.MAX_STABILITY, raw);
+							int s1 = Math.min(MineRules.MAX_STABILITY, raw + 1);
+							double up = next == MineRules.UPDATE_PERIOD ? FIRST_PLUS_ONE : PLUS_ONE;
+							if (s0 == s1)
+							{
+								addIfConsistent(na, nb, nc, s0, w * (1 - pEvent), seen, shown, nLow, nHigh);
+							}
+							else
+							{
+								addIfConsistent(na, nb, nc, s0, w * (1 - pEvent) * (1 - up), seen, shown, nLow, nHigh);
+								addIfConsistent(na, nb, nc, s1, w * (1 - pEvent) * up, seen, shown, nLow, nHigh);
+							}
+						}
+						else
+						{
+							int s = Simulator.nextStability(stability, na, nb, nc, next, false);
+							addIfConsistent(na, nb, nc, s, w * (1 - pEvent), seen, shown, nLow, nHigh);
+						}
 					}
 					// With the event: nothing moves or updates.
 					if (pEvent > 0)

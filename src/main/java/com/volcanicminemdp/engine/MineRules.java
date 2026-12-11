@@ -19,9 +19,10 @@ public final class MineRules
 
 	public static final int START_STABILITY = 50;
 	/**
-	 * The first update of the game (elapsed 25) came out exactly 1 above the formula in both recorded
-	 * games. Equally consistent: stability starts at 51 internally while showing 50. The two differ
-	 * only when an event cancels the first update (elapsed 25 is an event tick).
+	 * The first update of the game (elapsed 25) came out exactly 1 above the formula in games 1 and 2,
+	 * and exactly on it in game 4 (no start fits game 4 with the +1; six do without). The cause is
+	 * unknown; any update can come out 1 high now and then ({@link VentFilter#PLUS_ONE}), most often
+	 * the first. The filter weighs both; forward runs from before the first update assume the +1.
 	 */
 	public static final int FIRST_UPDATE_BONUS = 1;
 	public static final int MAX_STABILITY = 100;

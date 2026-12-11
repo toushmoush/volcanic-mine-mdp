@@ -17,8 +17,14 @@ public class FilterReplayTest
 
 	static VentFilter replay(RecordedGame g, VentFilter.Settings settings, StringBuilder report)
 	{
+		return replay(g, settings, report, MineRules.ERUPTION_TICK);
+	}
+
+	/** Replays up to tick {@code end}: a game the player left early has nothing to show after it. */
+	static VentFilter replay(RecordedGame g, VentFilter.Settings settings, StringBuilder report, int end)
+	{
 		VentFilter f = VentFilter.atGameStart(settings);
-		for (int e = 1; e <= MineRules.ERUPTION_TICK; e++)
+		for (int e = 1; e <= end; e++)
 		{
 			for (int v = 0; v < 3; v++)
 			{
@@ -58,6 +64,31 @@ public class FilterReplayTest
 		System.out.print(report);
 		assertEquals(0, f.resets());
 		assertTrue(g.hasChat);
+	}
+
+	@Test
+	public void fourthGameIsNeverContradicted() throws Exception
+	{
+		// A full game: chamber A blocked at the start and unblocked at e=53, B and C checked
+		// north at 515 and 529, four flips of B in the stage 3 to 4 change, B blocked at 754.
+		RecordedGame g = RecordedGame.load("/20261211T054511Z.tsv");
+		StringBuilder report = new StringBuilder("Game 4, default settings:\n");
+		VentFilter f = replay(g, VentFilter.Settings.DEFAULT, report);
+		System.out.print(report);
+		assertEquals(0, f.resets());
+	}
+
+	@Test
+	public void thirdGameIsNeverContradicted() throws Exception
+	{
+		// The user left during stage 1 (up the rope at e=154), so the game ends there. It started
+		// with chambers A and C both blocked.
+		RecordedGame g = RecordedGame.load("/20261211T054053Z.tsv");
+		StringBuilder report = new StringBuilder("Game 3 (left in stage 1), default settings:\n");
+		VentFilter f = replay(g, VentFilter.Settings.DEFAULT, report, 150);
+		System.out.print(report);
+		assertEquals(0, f.resets());
+		assertEquals(MineRules.CHAMBER_A | MineRules.CHAMBER_C, g.chambers[1]);
 	}
 
 	@Test

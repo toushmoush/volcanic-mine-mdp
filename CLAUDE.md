@@ -62,10 +62,10 @@ recorded at 89 Mining with a dragon pickaxe.
   as a missing change; `check_trace.py` compares logged changes only and misses these.
 - A skipped move or update shifts the state for the rest of the half, which would explain the
   "ε" seen in UVM's logs: a ±1 error that persists within a game.
-- The first chamber is already blocked at T0 (A in trace 1, B in trace 2). After that, chambers
-  change only by the player: unblock by mining it ("You manage to clear the blockage."), block by
-  taking a large rock from a rock pile and placing it ("You block the chamber with the large
-  rock."). Each block or unblock is a cap flip.
+- Chambers are already blocked at T0, one or more: A in trace 1, B in trace 2, A and C in game 3,
+  A in game 4. After that, chambers change only by the player: unblock by mining it ("You manage
+  to clear the blockage."), block by taking a large rock from a rock pile and placing it ("You
+  block the chamber with the large rock."). Each block or unblock is a cap flip.
 - Unchecked vents read 127. Vents start in 30–70 and re-roll in 25–75 at the 5:00 mark (T0+500):
   the stated ranges (UVM, masterByro), used as the filter's priors until a game conflicts with them.
 - Exact values, by brute force over all 101³ combinations against everything shown afterwards
@@ -92,6 +92,13 @@ recorded at 89 Mining with a dragon pickaxe.
   consistent: stability starts at 51 internally while showing 50. Elapsed 25 is an event tick, so a
   game where an event cancels the first update will tell the two apart (the +1 would then either
   vanish or carry over to elapsed 50). Modelled as `MineRules.FIRST_UPDATE_BONUS`.
+- **Game 4 broke both readings:** its first update fits the formula exactly (six starts fit
+  without the +1, none with it, no event at 25), and at e=475 an update came out 1 high mid-game
+  (99→97 where every candidate gave −3). Game 1's unexplained t=600 misfit was the same size.
+  So an update is sometimes 1 above the formula, most often the first; cause unknown. The filter
+  now weighs both at every update (`VentFilter.PLUS_ONE` 0.03, `FIRST_PLUS_ONE` 0.5); forward
+  simulation still uses the plain formula plus the first-update +1. All four games replay with
+  no reset.
 - The 5:00 update uses the pre-re-roll vent values. At 0:30 stability is set to 5.
 - History: UVM assumes ε ∈ {0,+1} for solo and masterByro alternates 0/1; UVM's 2023–24 solo logs
   fit exactly on 11 of 17 updates. masterByro's ceil(d/3) per vent is ruled out.
