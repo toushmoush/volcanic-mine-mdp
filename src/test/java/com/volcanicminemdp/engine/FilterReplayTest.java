@@ -91,6 +91,20 @@ public class FilterReplayTest
 	}
 
 	@Test
+	public void noRecordedGameIsEverContradicted() throws Exception
+	{
+		java.util.List<String> all = RecordedGame.allTraces();
+		assertTrue(all.size() >= 11);
+		for (String name : all)
+		{
+			// Up to the tick before the player left: after it the client shows an empty mine.
+			RecordedGame g = RecordedGame.load(name);
+			VentFilter f = replay(g, VentFilter.Settings.DEFAULT, new StringBuilder(), Math.min(MineRules.ERUPTION_TICK, g.leftAt - 1));
+			assertEquals(name, 0, f.resets());
+		}
+	}
+
+	@Test
 	public void seventhAndEighthGamesAreNeverContradicted() throws Exception
 	{
 		// Played with the advice on. In game 8 the stage 3 boulder spawned twice (the user walked

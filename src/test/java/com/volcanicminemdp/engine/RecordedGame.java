@@ -20,6 +20,8 @@ final class RecordedGame
 	private static final String EARTHQUAKE = "A sudden earthquake strikes the cavern!";
 
 	final int t0;
+	/** The elapsed tick the player left (the phase went to 0); the game's length if never seen. */
+	final int leftAt;
 	final int[] ventA = new int[MineRules.ERUPTION_TICK + 1];
 	final int[] ventB = new int[MineRules.ERUPTION_TICK + 1];
 	final int[] ventC = new int[MineRules.ERUPTION_TICK + 1];
@@ -51,6 +53,16 @@ final class RecordedGame
 			throw new IllegalArgumentException("no game start in trace");
 		}
 		t0 = start;
+		int out = MineRules.GAME_TICKS;
+		for (int i = 0; i < vars.size(); i++)
+		{
+			if (names.get(i).equals("phase") && vars.get(i)[1] == 0 && vars.get(i)[0] > start)
+			{
+				out = vars.get(i)[0] - start;
+				break;
+			}
+		}
+		leftAt = out;
 
 		int a = VentFilter.UNKNOWN;
 		int b = VentFilter.UNKNOWN;
@@ -131,6 +143,19 @@ final class RecordedGame
 	int vent(int which, int elapsed)
 	{
 		return which == 0 ? ventA[elapsed] : which == 1 ? ventB[elapsed] : ventC[elapsed];
+	}
+
+	/**
+	 * Every recorder trace in {@code traces/}, as resource names ("/20261211T023317Z.tsv"), oldest
+	 * first: tests that should see every game use this, so a new game cannot be left out.
+	 */
+	static java.util.List<String> allTraces() throws IOException
+	{
+		try (java.util.stream.Stream<java.nio.file.Path> files = java.nio.file.Files.list(java.nio.file.Paths.get("traces")))
+		{
+			return files.map(f -> f.getFileName().toString()).filter(n -> n.endsWith(".tsv")).sorted()
+				.map(n -> "/" + n).collect(java.util.stream.Collectors.toList());
+		}
 	}
 
 	static RecordedGame load(String resource) throws IOException

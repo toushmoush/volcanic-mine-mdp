@@ -101,8 +101,8 @@ public class VolcanicMineMdpPlugin extends Plugin
 	@Inject
 	private VolcanicMineMdpOverlay overlay;
 
-	/** The game being followed, or null. Only touched on the client thread. */
-	private LiveGame live;
+	/** The game being followed, or null. Changed on the client thread; read by the planner to drop stale plans. */
+	private volatile LiveGame live;
 	/** The latest advice, written by the planning thread and read by the overlay. */
 	private volatile Advice advice;
 	/** Plans one at a time, off the client thread (a plan takes a second or two). */
@@ -297,11 +297,18 @@ public class VolcanicMineMdpPlugin extends Plugin
 		}
 		LiveGame.Snapshot snapshot = live.snapshot();
 		int chambers = live.chambers();
+		LiveGame game = live;
 		planner.execute(() ->
 		{
 			try
 			{
-				advice = Advice.work(snapshot, chambers);
+				Advice a = Advice.work(snapshot, chambers);
+				// A plan finishing after its game ended (a plan takes a second or two) must not
+				// show in the next game.
+				if (live == game)
+				{
+					advice = a;
+				}
 			}
 			catch (RuntimeException ex)
 			{
