@@ -64,7 +64,8 @@ class VolcanicMineMdpOverlay extends OverlayPanel
 			.right(String.format("%.0f%%", 100 * a.driftRisk))
 			.rightColor(a.driftRisk >= 0.1 ? Color.ORANGE : Color.WHITE).build());
 
-		if (a.leaveNow)
+		// Also once the plan's last tick to go has come: after the last update nothing is re-planned.
+		if (a.leaveNowAt(plugin.elapsed()))
 		{
 			line("LEAVE NOW", Color.RED);
 		}

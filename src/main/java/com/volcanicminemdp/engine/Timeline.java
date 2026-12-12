@@ -101,6 +101,24 @@ final class Timeline
 		return early.valid && early.worth(m, perTick) > last.worth(m, perTick) ? early : last;
 	}
 
+	/**
+	 * The last tick the player can stop mining and still be out by the end, the exit's margin
+	 * included, from wherever the plan has them then ({@code from} if no tick is late enough).
+	 * Unlike {@link #natural}'s leave, never earlier because the boulder is done.
+	 */
+	static int deadline(Progress progress, PlayerModel m, Plan plan, int from, boolean[] checkedNow)
+	{
+		Timeline full = new Timeline(progress, m, plan, from, Math.max(from, Rewards.LAST_ACTION_TICK), checkedNow);
+		for (int t = full.leave; t > from; t--)
+		{
+			if (t + full.exitAt(t) <= MineRules.GAME_TICKS - 1)
+			{
+				return t;
+			}
+		}
+		return from;
+	}
+
 	/** What mining from the start of this timeline to leaving, then going out, is worth in XP. */
 	private double worth(PlayerModel m, double perTick)
 	{

@@ -1,21 +1,38 @@
 # ./gradlew plannerSnapshot: the planner at moments of each recorded game (values in XP, with time saved; early = share of runs leaving early)
 game	e	best	best early	check	check early	stay	stay early	leave now	best plan
-20261211T023317Z	1	13666	5%	13666	5%	11905	27%	10252	start: check A, fix A, check B; leave
+20261211T023317Z	1	13666	5%	13666	5%	11712	66%	10252	start: check A, fix A, check B; leave
 20261211T023317Z	500	10341	49%	9066	15%	9714	50%	7350	after stage 3: rock, block, unblock, block, unblock B on the way (measured); leave
-20261211T054053Z	1	13666	4%	13666	4%	11837	29%	10252	start: check A, fix A, check B; leave
-20261211T054511Z	1	13656	4%	13656	4%	11874	28%	10252	start: check A, fix A, check B; leave
+20261211T054053Z	1	13666	4%	13666	4%	11724	66%	10252	start: check A, fix A, check B; leave
+20261211T054511Z	1	13656	4%	13656	4%	11731	65%	10252	start: check A, fix A, check B; leave
 20261211T054511Z	500	12042	46%	12011	6%	11165	50%	7829	after stage 3: rock, block, unblock, block, unblock B on the way (measured); after stage 4: flip B (x4) on the way (measured); leave, checking B
-20261211T060727Z	1	13666	5%	13666	5%	11905	27%	10252	start: check A, fix A, check B; leave
-20261211T170011Z	1	13662	5%	13662	5%	11878	28%	10252	start: check A, fix A, check B; leave
+20261211T060727Z	1	13666	5%	13666	5%	11712	66%	10252	start: check A, fix A, check B; leave
+20261211T170011Z	1	13662	5%	13662	5%	11701	66%	10252	start: check A, fix A, check B; leave
 20261211T170011Z	500	10892	49%	9588	16%	10251	50%	7805	after stage 3: rock, block, unblock, block, unblock B on the way (measured); leave
-20261211T174806Z	1	13663	5%	13663	5%	11869	28%	10252	start: check A, fix A, check B; leave
+20261211T174806Z	1	13663	5%	13663	5%	11714	66%	10252	start: check A, fix A, check B; leave
 20261211T174806Z	500	13010	8%	13010	8%	11194	47%	7665	after stage 3: check B and C on the way (from game 4's legs); leave
-20261211T183851Z	1	13666	4%	13666	4%	11837	29%	10252	start: check A, fix A, check B; leave
+20261211T183851Z	1	13666	4%	13666	4%	11724	66%	10252	start: check A, fix A, check B; leave
 20261211T183851Z	500	11557	6%	11557	6%	10679	51%	7373	after stage 3: check B and C on the way (from game 4's legs); leave
-20261211T190012Z	1	13656	4%	13656	4%	11874	28%	10252	start: check A, fix A, check B; leave
+20261211T190012Z	1	13656	4%	13656	4%	11731	65%	10252	start: check A, fix A, check B; leave
 20261211T190012Z	500	11596	49%	11409	8%	10862	50%	7575	after stage 3: rock, block, unblock, block, unblock B on the way (measured); leave
-20261211T194604Z	1	13663	5%	13663	5%	11875	28%	10252	start: check A, fix A, check B; leave
+20261211T194604Z	1	13663	5%	13663	5%	11688	66%	10252	start: check A, fix A, check B; leave
 20261211T194604Z	500	12198	6%	12198	6%	11216	49%	7848	after stage 3: check B and C on the way (from game 4's legs); leave
-20261211T195707Z	1	13666	4%	13666	4%	11837	29%	10252	start: check A, fix A, check B; leave
-20261211T195939Z	1	13662	5%	13662	5%	11878	28%	10252	start: check A, fix A, check B; leave
+20261211T195707Z	1	13666	4%	13666	4%	11724	66%	10252	start: check A, fix A, check B; leave
+20261211T195939Z	1	13662	5%	13662	5%	11701	66%	10252	start: check A, fix A, check B; leave
 20261211T195939Z	500	12971	8%	12971	8%	11262	42%	7203	from stage 4: check B, check C, fix B, return (from the measured) (go at 501); leave
+20261211T225900Z	1	13659	5%	13659	5%	11721	66%	10252	start: check A, fix A, check B; leave
+20261211T225900Z	500	14018	9%	14018	9%	12439	41%	8348	from stage 4: check B, check C, fix B, return (from the measured) (go at 501); leave
+20261211T230952Z	1	13663	5%	13663	5%	11688	66%	10252	start: check A, fix A, check B; leave
+20261211T230952Z	500	11008	53%	9981	14%	10565	51%	7766	after stage 3: rock, block, unblock, block, unblock B on the way (measured); leave
+20261211T232104Z	1	13666	5%	13666	5%	11712	66%	10252	start: check A, fix A, check B; leave
+20261211T232104Z	500	13195	16%	13195	16%	11428	57%	8697	after stage 3: check B and C on the way (from game 4's legs); leave
+20261211T233215Z	1	13656	4%	13656	4%	11731	65%	10252	start: check A, fix A, check B; leave
+20261211T233412Z	1	13663	5%	13663	5%	11741	65%	10252	start: check A, fix A, check B; leave
+20261211T233412Z	500	14356	10%	14356	10%	12791	41%	8695	from stage 4: check B, check C, fix B, return (from the measured) (go at 501); leave
+20261211T234538Z	1	13663	5%	13663	5%	11714	66%	10252	start: check A, fix A, check B; leave
+20261211T234538Z	500	11270	51%	10173	13%	10713	49%	7770	after stage 3: rock, block, unblock, block, unblock B on the way (measured); leave
+20261211T235653Z	1	13666	5%	13666	5%	11712	66%	10252	start: check A, fix A, check B; leave
+20261211T235653Z	500	12807	46%	12732	8%	11952	50%	8639	after stage 3: rock, block, unblock, block, unblock B on the way (measured); after stage 4: flip B (x4) on the way (measured); leave, checking B
+20261212T000819Z	1	13659	5%	13659	5%	11721	66%	10252	start: check A, fix A, check B; leave
+20261212T000819Z	500	12847	5%	12847	5%	11248	48%	7801	after stage 3: check B and C on the way (from game 4's legs); leave
+20261212T002034Z	1	13663	5%	13663	5%	11741	65%	10252	start: check A, fix A, check B; leave
+20261212T002034Z	500	12198	8%	12198	8%	11284	51%	7953	after stage 3: check B and C on the way (from game 4's legs); leave

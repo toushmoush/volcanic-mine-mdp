@@ -63,6 +63,64 @@ public class PlannerReplayTest
 	}
 
 	/**
+	 * The user's first death (2026-12-12T00:08Z): at 0:45 left, 8 hits of stage 5 to go, which at
+	 * the pace of play end after the last tick to leave stage 5 safely (53 ticks out, and the
+	 * 10-tick margin). The advice must say when that is, since nothing is re-planned after 0:45.
+	 * The user finished the boulder at e=947 and reached the rope at e=1001, a tick late.
+	 */
+	@Test
+	public void theLastTickToLeaveIsKnownAtTheLastUpdate() throws Exception
+	{
+		RecordedGame g = RecordedGame.load("/20261212T000819Z.tsv");
+		Progress p = progress(g, 925);
+		assertEquals(5, p.stage);
+		PlayerModel m = PlayerModel.TRACE_2;
+		int deadline = Planner.deadline(p, m, Plan.stay(m.fastestExit()), 925, new boolean[]{true, true, true});
+		assertEquals(MineRules.GAME_TICKS - 1 - (int) Math.ceil(m.exitTicks(m.fastestExit(), 5)), deadline);
+		assertTrue("deadline " + deadline, deadline < 947);
+	}
+
+	/**
+	 * Before the first chip the player is on the opening walk, but a fix from stage 1 can still be
+	 * planned for once they are there: in the user's game of 2026-12-11T23:32Z, with A rising at 74
+	 * and B falling at 41 after the start trip, the advice at 9:23 left was LEAVE NOW, though a
+	 * safe fix from stage 1 was on offer twenty ticks later.
+	 */
+	@Test
+	public void aGameThatTurnsBadOnTheOpeningWalkCanStillBeFixed() throws Exception
+	{
+		RecordedGame g = RecordedGame.load("/20261211T233215Z.tsv");
+		Planner.Recommendation r = Planner.plan(at(g, 62), progress(g, 62), PlayerModel.TRACE_2, Planner.Settings.DEFAULT);
+		assertTrue("best " + r.best(), r.best().safe && r.best() != r.leaveNow);
+	}
+
+	/**
+	 * Advice keeps to the plan shown while it is within the margin of the best, and otherwise
+	 * prefers mining on to a trip worth no more than the margin: at 9:45 left in the user's game of
+	 * 2026-12-11T23:34Z, "check A, block A if under 40, check B" and "check A and B, then decide"
+	 * were 145 XP apart, and the advice switched between them before A could be reached.
+	 */
+	@Test
+	public void adviceKeepsToAPlanWithinTheMargin() throws Exception
+	{
+		RecordedGame g = RecordedGame.load("/20261211T233412Z.tsv");
+		Planner.Recommendation r = Planner.plan(at(g, 25), progress(g, 25), PlayerModel.TRACE_2, Planner.Settings.DEFAULT);
+		Planner.Option best = r.best();
+		for (Planner.Option o : r.ranked)
+		{
+			if (o.safe && o.value >= best.value - Planner.Recommendation.MARGIN)
+			{
+				Planner.Option kept = r.choose(o.shape());
+				assertEquals(o.shape(), kept.shape());
+				assertTrue(kept.value >= best.value - Planner.Recommendation.MARGIN);
+			}
+		}
+		Planner.Option fresh = r.choose(null);
+		assertTrue(fresh == best || fresh == r.stay && r.stay.value >= best.value - Planner.Recommendation.MARGIN);
+		assertTrue("an unknown plan is not kept", r.choose("no such plan") == fresh);
+	}
+
+	/**
 	 * At the re-roll in game 2 (nothing checked, every chamber open) every plan the planner offers
 	 * keeps within the death limit: the best, the best check plan and staying. How they compare
 	 * (values, how often they leave early) is tracked in {@code snapshots/planner.tsv}, not held

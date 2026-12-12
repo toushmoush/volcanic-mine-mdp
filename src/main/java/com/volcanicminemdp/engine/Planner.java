@@ -239,13 +239,22 @@ public final class Planner
 		}
 	}
 
-	/** One scored plan. */
 	/** A plan's trips in the order they are made, as timed now (see {@link Timeline#steps}). */
 	public static List<Plan.Step> steps(Progress progress, PlayerModel m, Plan plan, int now, boolean[] checked, Settings s)
 	{
 		return Timeline.steps(progress, m, plan, now, checked, s.xpPerTickSaved);
 	}
 
+	/**
+	 * The last tick the player can stop mining and still be out, with the exit's margin, on the
+	 * plan as timed now (see {@link Timeline#deadline}).
+	 */
+	public static int deadline(Progress progress, PlayerModel m, Plan plan, int now, boolean[] checked)
+	{
+		return Timeline.deadline(progress, m, plan, now, checked);
+	}
+
+	/** One scored plan. */
 	public static final class Option
 	{
 		public final Plan plan;
@@ -264,12 +273,12 @@ public final class Planner
 		public final double early;
 		/** Whether the plan ever leaves early. */
 		public final boolean forced;
+		/** Chance the rule sets off a check-and-fix trip (a rescue). */
+		public double rescued;
 		/**
 		 * Among runs that leave early: the mean ticks early, and the share that would have gone below
 		 * the floor had they stayed (the rest are false alarms the risk limit pays for). NaN if none.
 		 */
-		/** Chance the rule sets off a check-and-fix trip (a rescue). */
-		public double rescued;
 		public double earlyBy = Double.NaN;
 		public double earlyNeeded = Double.NaN;
 		/** Expected points when out. */
@@ -354,6 +363,20 @@ public final class Planner
 			return out;
 		}
 
+		/**
+		 * What the player is told to do, without times: the trips by name, the way out, and whether a
+		 * decision follows a check. The same plan re-planned a tick later has the same shape.
+		 */
+		public String shape()
+		{
+			StringBuilder b = new StringBuilder();
+			for (Plan.Choice c : plan.choices())
+			{
+				b.append(c.option.name).append("; ");
+			}
+			return b.append(plan.exit().name).append(branches.isEmpty() ? "" : "; decide").toString();
+		}
+
 		@Override
 		public String toString()
 		{
@@ -436,6 +459,36 @@ public final class Planner
 		{
 			return ranked.get(0);
 		}
+
+		/**
+		 * The plan to advise: the one advised before ({@code previous}, a {@link Option#shape}, or
+		 * null) while it is safe and within {@link #MARGIN} of the best; else staying, under the same
+		 * test; else the best. Advice that changes between updates for a few XP, or a trip worth a
+		 * few XP over mining on, costs the player more in reading and walking than it gains, and
+		 * differences that small are within the planner's sampling noise and trip-time error.
+		 */
+		public Option choose(String previous)
+		{
+			Option best = best();
+			if (!best.safe)
+			{
+				return best;
+			}
+			if (previous != null)
+			{
+				for (Option o : ranked)
+				{
+					if (o.safe && o.value >= best.value - MARGIN && o.shape().equals(previous))
+					{
+						return o;
+					}
+				}
+			}
+			return stay.safe && stay.value >= best.value - MARGIN ? stay : best;
+		}
+
+		/** XP within which plans count as equal for advice: about 1% of a game. */
+		public static final double MARGIN = 150;
 	}
 
 	private Planner()
@@ -461,8 +514,19 @@ public final class Planner
 		}
 
 		// On the opening walk (nothing mined, a start trip not yet over) the player is not at the
-		// boulder, so trips out from it are not on offer yet.
-		boolean opening = m.trips.stream().anyMatch(o -> o.anchor == TripOption.Anchor.START && startable(o, now, progress));
+		// boulder yet, and where they are on the walk is not known: trips out from it set off once
+		// every opening they could be on is over. (Not offering them until the first chip left a
+		// game that turned bad on the walk only "leave now": at 9:23 left in the user's game of
+		// 2026-12-11T23:32Z, with a safe fix of A and B on offer twenty ticks later.)
+		int reach = now + 1;
+		for (TripOption o : m.trips)
+		{
+			if (o.anchor == TripOption.Anchor.START && startable(o, now, progress))
+			{
+				reach = Math.max(reach, Timeline.ceil(o.total));
+			}
+		}
+		int firstOut = reach;
 		List<Plan> singles = new ArrayList<>();
 		for (TripOption o : m.trips)
 		{
@@ -475,9 +539,9 @@ public final class Planner
 					}
 					break;
 				case AT:
-					if (o.stage == progress.stage && !opening)
+					if (o.stage == progress.stage)
 					{
-						for (int t = now + 1; t <= now + s.lookahead; t += s.step)
+						for (int t = firstOut; t <= firstOut + s.lookahead - 1; t += s.step)
 						{
 							singles.add(base.with(o, t));
 						}
@@ -561,9 +625,9 @@ public final class Planner
 			{
 				return checkThenDecide(base, o, -1, exits, cc);
 			}
-			if (o.anchor == TripOption.Anchor.AT && o.stage == progress.stage && !opening)
+			if (o.anchor == TripOption.Anchor.AT && o.stage == progress.stage)
 			{
-				return checkThenDecide(base, o, now + 1 + progress.floatTicks, exits, cc);
+				return checkThenDecide(base, o, Math.max(firstOut, now + 1 + progress.floatTicks), exits, cc);
 			}
 			return null;
 		}).collect(Collectors.toList()).stream().filter(Objects::nonNull).forEach(options::add);

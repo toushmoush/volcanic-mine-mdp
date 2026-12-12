@@ -22,7 +22,8 @@ public final class MineRules
 	 * The first update of the game (elapsed 25) came out exactly 1 above the formula in games 1 and 2,
 	 * and exactly on it in game 4 (no start fits game 4 with the +1; six do without). The cause is
 	 * unknown; any update can come out 1 high now and then ({@link VentFilter#PLUS_ONE}), most often
-	 * the first. The filter weighs both; forward runs from before the first update assume the +1.
+	 * the first, and now and then 1 low ({@link VentFilter#MINUS_ONE}). The filter weighs each;
+	 * forward runs from before the first update assume the +1.
 	 */
 	public static final int FIRST_UPDATE_BONUS = 1;
 	public static final int MAX_STABILITY = 100;

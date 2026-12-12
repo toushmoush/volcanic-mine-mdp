@@ -177,6 +177,13 @@ public class VolcanicMineMdpPlugin extends Plugin
 		return advice;
 	}
 
+	/** Ticks since this game started, or -1 if no game is followed. */
+	int elapsed()
+	{
+		LiveGame g = live;
+		return g == null ? -1 : g.elapsed();
+	}
+
 	boolean planning()
 	{
 		return planning.get();
@@ -305,11 +312,12 @@ public class VolcanicMineMdpPlugin extends Plugin
 		LiveGame.Snapshot snapshot = live.snapshot();
 		int chambers = live.chambers();
 		LiveGame game = live;
+		Advice shown = advice;
 		planner.execute(() ->
 		{
 			try
 			{
-				Advice a = Advice.work(snapshot, chambers);
+				Advice a = Advice.work(snapshot, chambers, shown);
 				// A plan finishing after its game ended (a plan takes a second or two) must not
 				// show in the next game.
 				if (live == game)

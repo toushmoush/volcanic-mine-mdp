@@ -32,10 +32,19 @@ final class Advice
 	final double early;
 	final double rescued;
 	final String leaveRule;
+	/**
+	 * The last tick to stop mining and still be out (-1 if none): from then the overlay says LEAVE
+	 * NOW by itself, since after the last update nothing is re-planned until the boulder is done.
+	 */
+	final int leaveBy;
+	/** The advised plan's {@link Planner.Option#shape}, so the next plan can keep to it (null if none). */
+	final String shape;
 
 	private Advice(int elapsed, int stability, double driftRisk, String[] vents, List<String> steps, String next,
-		boolean leaveNow, double value, double early, double rescued, String leaveRule)
+		boolean leaveNow, double value, double early, double rescued, String leaveRule, int leaveBy, String shape)
 	{
+		this.leaveBy = leaveBy;
+		this.shape = shape;
 		this.next = next;
 		this.elapsed = elapsed;
 		this.stability = stability;
@@ -50,8 +59,12 @@ final class Advice
 		this.leaveRule = leaveRule;
 	}
 
-	/** Plans from a snapshot: slow (a second or two), so never on the client thread. */
-	static Advice work(LiveGame.Snapshot s, int chambers)
+	/**
+	 * Plans from a snapshot: slow (a second or two), so never on the client thread. {@code previous}
+	 * is the advice shown until now, or null: its plan is kept while it is within
+	 * {@link Planner.Recommendation#MARGIN} of the best (see {@link Planner.Recommendation#choose}).
+	 */
+	static Advice work(LiveGame.Snapshot s, int chambers, Advice previous)
 	{
 		VentFilter belief = s.belief;
 		Planner.Settings settings = Planner.Settings.DEFAULT;
@@ -62,11 +75,12 @@ final class Advice
 			double risk = belief.elapsed() <= MineRules.LAST_UPDATE_TICK ? Risk.evaluate(belief, chambers).below(settings.safetyFloor) : 0;
 			List<String> done = new ArrayList<>();
 			done.add("Boulder done: head out");
-			return new Advice(belief.elapsed(), belief.stability(), risk, ventsShown(belief), done, done.get(0), false, 0, 0, 0, "");
+			return new Advice(belief.elapsed(), belief.stability(), risk, ventsShown(belief), done, done.get(0), false, 0, 0, 0, "",
+				-1, null);
 		}
 		Risk.Result drift = Risk.evaluate(belief, chambers);
 		Planner.Recommendation r = Planner.plan(belief, s.progress, s.model, settings);
-		Planner.Option best = r.best();
+		Planner.Option best = r.choose(previous == null || previous.elapsed > belief.elapsed() ? null : previous.shape);
 
 		String[] vents = ventsShown(belief);
 
@@ -86,9 +100,17 @@ final class Advice
 			String name = describe(c.option, step.ticks, step.ifNeeded, w);
 			steps.add(c.start >= 0 ? name + ", go at " + clock(c.start) : name);
 		}
-		if (steps.isEmpty())
+		boolean leaveNow = best == r.leaveNow;
+		int leaveBy = leaveNow ? belief.elapsed() : Planner.deadline(s.progress, s.model, best.plan, belief.elapsed(), checked);
+		if (leaveNow)
 		{
-			steps.add("keep mining");
+			steps.clear();
+			steps.add("leave now");
+		}
+		else if (steps.isEmpty())
+		{
+			// Near the end, when to go: in the last stretch nothing is re-planned to say so.
+			steps.add(leaveBy - belief.elapsed() <= SAY_LEAVE_BY ? "keep mining, out at " + clock(leaveBy) : "keep mining");
 		}
 		String next = steps.get(0) + (best.branches.isEmpty() ? "" : ", then decide");
 		if (!best.branches.isEmpty())
@@ -100,11 +122,19 @@ final class Advice
 				steps.add("  " + tidy(d.get(i)));
 			}
 		}
-		steps.add("out: " + describeExit(best.plan.exit()));
-		boolean leaveNow = best == r.leaveNow;
+		steps.add("out: " + describeExit(best.plan.exit()) + (leaveNow ? "" : ", by " + clock(leaveBy)));
 		String rule = best.rule == null || best.rule == Planner.LeaveRule.NEVER ? "" : best.rule.toString();
 		return new Advice(belief.elapsed(), belief.stability(), drift.below(settings.safetyFloor), vents, steps, next,
-			leaveNow, best.value, best.early, best.rescued, rule);
+			leaveNow, best.value, best.early, best.rescued, rule, leaveBy, best.shape());
+	}
+
+	/** Ticks before the deadline from which "keep mining" says when to go: 1:30. */
+	static final int SAY_LEAVE_BY = 150;
+
+	/** Whether the overlay should say LEAVE NOW at elapsed tick {@code now}. */
+	boolean leaveNowAt(int now)
+	{
+		return leaveNow || leaveBy >= 0 && now >= leaveBy;
 	}
 
 	/** For each vent: its value if checked, else a 90% range, e.g. "55-70". */

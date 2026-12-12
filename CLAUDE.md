@@ -90,9 +90,11 @@ trace so far, not that it is proven.
 **Stability**
 - Change = −25 + Σ s(v), s(v) = ceil(16·(50−|50−v|)/50), on post-move vent values. Starts at 50,
   capped at 100. **Confirmed.**
-- An update is sometimes 1 above the formula, most often the first (elapsed 25); cause unknown.
-  The filter weighs both readings at every update (`VentFilter.PLUS_ONE`, `FIRST_PLUS_ONE`);
-  forward simulation adds `MineRules.FIRST_UPDATE_BONUS` to the first.
+- An update is sometimes 1 above the formula, most often the first (elapsed 25), and sometimes 1
+  below: `20261211T232104Z` fits nothing without three updates 1 low. The cause is unknown and
+  the formula may be off. The filter weighs all three readings at every update
+  (`VentFilter.PLUS_ONE`, `FIRST_PLUS_ONE`, `MINUS_ONE`); forward simulation adds
+  `MineRules.FIRST_UPDATE_BONUS` to the first.
 - The 5:00 update uses pre-re-roll vents. Collapse at stability ≤ 0 is assumed, not observed.
 
 **Boulder and rewards**
@@ -164,6 +166,8 @@ time.
 - **No blind changes**: a chamber may change only if its vent was checked this half or the
   filter is 90% sure of its side of 50 (`SURE`); a block and unblock within one move is allowed.
 - **No stop past the end of the current half.**
+- On the opening walk (before the first chip) trips out from stage 1 set off once every start
+  trip the player could be on is over: where they are on the walk is not known.
 - **Checks are planned for what they reveal** (`CheckPlans.checkThenDecide`): runs are grouped by
   the readings (bins of 5) and each group gets its own best way on. This is optimistic on the
   same runs, so `PlannerReplayTest` re-scores check plans and leave rules on fresh runs and
@@ -182,6 +186,12 @@ time.
   "start: check A, unblock A if over 60, check B", "when stage 4 is done: flip B (x4)",
   "block B (for points) and return, go at 4:10 left". No "rock"; known vents are not checked
   again. Once the boulder is done: "Boulder done: head out".
+- The advice keeps to the plan shown while it is within 150 XP of the best, and prefers mining on
+  to a trip worth no more than that (`Planner.Recommendation.choose`): differences that small are
+  noise, and a change of advice costs the player reading and walking.
+- Every advice carries the plan's last tick to stop mining and still be out (`Planner.deadline`,
+  margin included). From 1:30 before it, "keep mining" says when; once it comes the overlay shows
+  LEAVE NOW by itself, as nothing is re-planned after the last update until the boulder is done.
 - `VolcanicMineMdpOverlay` shows the vents, "Collapse risk" (below the floor by the end of the
   half if nothing changes) and the next step, or LEAVE NOW; "Show plan details" adds the whole
   plan, the expected value and the leave rule.
@@ -197,7 +207,8 @@ time.
 4. Rescue timings for stages 1, 2 and 5 are borrowed from stages 3 and 4, and a rescue is assumed
    to fix perfectly.
 5. On the opening walk, the plan without a start trip mines from now as if at the boulder, so it
-   competes with start trips on easy terms.
+   competes with start trips on easy terms; trips from stage 1 are timed from the end of the
+   longest opening, which may be late.
 6. Timings still wanted: fixing chamber C, leaving via north B and C, south C from stage 3.
 
 ## Policy notes (checked 2026-12-10)

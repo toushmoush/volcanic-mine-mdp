@@ -24,6 +24,13 @@ public final class VentFilter
 	 */
 	static final double PLUS_ONE = 0.03;
 	static final double FIRST_PLUS_ONE = 0.5;
+	/**
+	 * Chance that an update comes out 1 below the formula. The user's game of 2026-12-11T23:21Z
+	 * has no fit at all without it: its closest fits, from the re-roll with any silent events,
+	 * are 1 below at three updates (725, 750, 825) and 1 above at one. The formula may be off;
+	 * until that is found, the filter treats a 1 either way as noise rather than reset.
+	 */
+	static final double MINUS_ONE = 0.03;
 
 	private static final int N = MineRules.VENT_MAX + 1;
 
@@ -223,19 +230,22 @@ public final class VentFilter
 						}
 						if (MineRules.isUpdateTick(next))
 						{
-							// The formula, or 1 above it now and then (see PLUS_ONE).
+							// The formula, or 1 either side of it now and then (see PLUS_ONE, MINUS_ONE).
 							int raw = stability + MineRules.stabilityChange(na, nb, nc);
 							int s0 = Math.min(MineRules.MAX_STABILITY, raw);
 							int s1 = Math.min(MineRules.MAX_STABILITY, raw + 1);
-							double up = next == MineRules.UPDATE_PERIOD ? FIRST_PLUS_ONE : PLUS_ONE;
-							if (s0 == s1)
+							int sm = Math.min(MineRules.MAX_STABILITY, raw - 1);
+							double up = s1 == s0 ? 0 : next == MineRules.UPDATE_PERIOD ? FIRST_PLUS_ONE : PLUS_ONE;
+							double down = sm == s0 ? 0 : MINUS_ONE;
+							double plain = w * (1 - pEvent);
+							addIfConsistent(na, nb, nc, s0, plain * (1 - up - down), seen, shown, nLow, nHigh);
+							if (up > 0)
 							{
-								addIfConsistent(na, nb, nc, s0, w * (1 - pEvent), seen, shown, nLow, nHigh);
+								addIfConsistent(na, nb, nc, s1, plain * up, seen, shown, nLow, nHigh);
 							}
-							else
+							if (down > 0)
 							{
-								addIfConsistent(na, nb, nc, s0, w * (1 - pEvent) * (1 - up), seen, shown, nLow, nHigh);
-								addIfConsistent(na, nb, nc, s1, w * (1 - pEvent) * up, seen, shown, nLow, nHigh);
+								addIfConsistent(na, nb, nc, sm, plain * down, seen, shown, nLow, nHigh);
 							}
 						}
 						else
