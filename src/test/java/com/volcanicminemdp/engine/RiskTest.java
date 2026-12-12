@@ -8,8 +8,9 @@ import org.junit.Test;
 
 public class RiskTest
 {
-	private static final Risk.Settings NO_EVENTS = new Risk.Settings(0, 20_000, 1);
-	private static final Risk.Settings ALL_EVENTS = new Risk.Settings(1, 20_000, 1);
+	// Beasts as plain stepping has them, so the runs can be compared with it exactly.
+	private static final Risk.Settings NO_EVENTS = new Risk.Settings(0, 20_000, 1, true);
+	private static final Risk.Settings ALL_EVENTS = new Risk.Settings(1, 20_000, 1, true);
 	private static final VentFilter.Settings ANY_VENTS = new VentFilter.Settings(0, 100, 0, 100, 0);
 
 	/** Lowest stability reached (0 = collapse) and the collapse tick (-1 if none), by plain stepping. */
@@ -44,7 +45,7 @@ public class RiskTest
 		VentFilter f = VentFilter.known(s, VentFilter.Settings.DEFAULT);
 		ChamberPlan plan = ChamberPlan.constant(MineRules.CHAMBER_B).then(150, 0);
 		int[] observe = {100, 120, 150, 300, 500};
-		Risk.Paths p = Risk.paths(Risk.draw(f, new Risk.Settings(0, 10, 1)), plan, 500, 60, observe);
+		Risk.Paths p = Risk.paths(Risk.draw(f, new Risk.Settings(0, 10, 1, true)), plan, 500, 60, observe);
 		int below = Risk.Paths.NEVER;
 		for (int t = 101, i = 1; t <= 500; t++)
 		{

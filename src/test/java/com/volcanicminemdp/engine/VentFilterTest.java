@@ -47,13 +47,13 @@ public class VentFilterTest
 		f.advance(0, false, 50, 50, UNKNOWN, 50);
 		while (truth.elapsed() < 25)
 		{
-			truth = Simulator.step(truth, false);
-			f.advance(0, false, truth.ventA(), truth.ventB(), UNKNOWN, truth.stability());
+			truth = Simulator.step(truth, false, true);
+			f.advance(0, false, truth.ventA(), truth.ventB(), UNKNOWN, truth.stability(), VentFilter.NO_BEAST);
 		}
-		// Every surviving C must reproduce the observed change, or be 1 off it either way (the first
-		// update's +1, seen in two games of three; an update now and then 1 low).
+		// No lava beast yet, so the update had its +1. Every surviving C must reproduce the observed
+		// change with it, or be 1 off (the filter's small allowance either way).
 		int observedChange = truth.stability() - 50;
-		f.forEach((a, b, c, p) -> assertTrue(Math.abs(MineRules.stabilityChange(a, b, c) - observedChange) <= 1));
+		f.forEach((a, b, c, p) -> assertTrue(Math.abs(MineRules.stabilityChange(a, b, c) + MineRules.NO_BEAST_BONUS - observedChange) <= 1));
 		assertTrue(f.marginal(2)[truth.ventC()] > 0);
 		assertTrue("C narrowed to " + f.candidates(), f.candidates() < 22); // about three times what one formula allows
 	}

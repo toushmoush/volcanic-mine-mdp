@@ -420,12 +420,21 @@ public class VolcanicMineMdpPlugin extends Plugin
 		{
 			live.stageDone(client.getTickCount(), finished);
 		}
+		// A stability update gets +1 while no lava beast is alive.
+		if (live != null && event.getNpc().getId() == NpcID.FOSSIL_MINE_LAVABEAST)
+		{
+			live.beastSpawned(client.getTickCount(), event.getNpc().getIndex());
+		}
 	}
 
 	@Subscribe
 	public void onNpcDespawned(NpcDespawned event)
 	{
 		recordNpc("npc-", event.getNpc());
+		if (live != null && event.getNpc().getId() == NpcID.FOSSIL_MINE_LAVABEAST)
+		{
+			live.beastDespawned(client.getTickCount(), event.getNpc().getIndex());
+		}
 	}
 
 	@Subscribe
@@ -458,9 +467,16 @@ public class VolcanicMineMdpPlugin extends Plugin
 		{
 			finishTrace(state.name().toLowerCase());
 		}
-		else if (trace != null && state == GameState.LOADING)
+		else if (state == GameState.LOADING)
 		{
-			trace.add(client.getTickCount(), "load");
+			if (trace != null)
+			{
+				trace.add(client.getTickCount(), "load");
+			}
+			if (live != null)
+			{
+				live.reloaded(client.getTickCount());
+			}
 		}
 	}
 

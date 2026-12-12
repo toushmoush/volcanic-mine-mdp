@@ -90,11 +90,14 @@ trace so far, not that it is proven.
 **Stability**
 - Change = −25 + Σ s(v), s(v) = ceil(16·(50−|50−v|)/50), on post-move vent values. Starts at 50,
   capped at 100. **Confirmed.**
-- An update is sometimes 1 above the formula, most often the first (elapsed 25), and sometimes 1
-  below: `20261211T232104Z` fits nothing without three updates 1 low. The cause is unknown and
-  the formula may be off. The filter weighs all three readings at every update
-  (`VentFilter.PLUS_ONE`, `FIRST_PLUS_ONE`, `MINUS_ONE`); forward simulation adds
-  `MineRules.FIRST_UPDATE_BONUS` to the first.
+- **+1 when no lava beast is alive** at the update (NPC 7817, `MineRules.NO_BEAST_BONUS`). On an
+  update tick a beast spawning then does not count yet and one despawning then no longer does; a
+  despawn on a scene-reload tick is not a death (`LavaBeasts`). With it, the filter with no
+  allowance for misfits resets once in 20 games, against 39-43 with the beasts' times shifted 30
+  ticks and 21 for the earlier "+1 at the first update only". The first beast spawns at elapsed
+  24-62, so the first update usually has the +1; later about 6% do. Forward runs draw it
+  (`MineRules.noBeastChance`). Still unexplained: three +1s in one half of `20261211T232104Z`, so
+  the filter allows 1 off either way now and then (`VentFilter.OFF_BY_ONE`, 0.01).
 - The 5:00 update uses pre-re-roll vents. Collapse at stability ≤ 0 is assumed, not observed.
 
 **Boulder and rewards**
@@ -179,8 +182,8 @@ time.
 ## The plugin (`com.volcanicminemdp`)
 
 - `VolcanicMineMdpPlugin` feeds `LiveGame` what the client shows (varbits, chips and earthquakes
-  from game messages, floating-boulder NPCs) and steps it one tick behind. It re-plans on its own
-  thread at every stability update, check, chamber change and stage change (after the last update,
+  from game messages, floating-boulder and lava-beast NPCs, scene reloads) and steps it one tick
+  behind. It re-plans on its own thread at every stability update, check, chamber change and stage change (after the last update,
   only once the boulder is done); results for a previous game are dropped.
 - `Advice` words the plan from each trip's stops (`Advice.describe`), not from trip names:
   "start: check A, unblock A if over 60, check B", "when stage 4 is done: flip B (x4)",

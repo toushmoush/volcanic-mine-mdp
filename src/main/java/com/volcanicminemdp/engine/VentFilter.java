@@ -17,20 +17,17 @@ public final class VentFilter
 {
 	/** Vent value meaning "not checked": the varbit reads 127. */
 	public static final int UNKNOWN = -1;
+	/** Whether a lava beast is alive at an update: not known (as in traces without NPCs), none, one. */
+	public static final int BEAST_UNKNOWN = -1;
+	public static final int NO_BEAST = 0;
+	public static final int BEAST = 1;
 	/**
-	 * Chance that a stability update comes out 1 above the formula. Every misfit in four games was
-	 * exactly that: the first update in games 1 and 2 (but not 4), t=600 in game 1, t=475 in game 4.
-	 * Rare later in a game; about even at the first update.
+	 * Chance that an update comes out 1 above, and separately 1 below, the formula with its beast
+	 * term. Over 20 games, 4 updates are still off by one: one in game 2 where the client lost the
+	 * beast on a scene reload (now ignored, see {@link LavaBeasts}), and three +1s in one half of
+	 * 2026-12-11T23:21Z, unexplained. Kept small so such an update is weighed, not a reset.
 	 */
-	static final double PLUS_ONE = 0.03;
-	static final double FIRST_PLUS_ONE = 0.5;
-	/**
-	 * Chance that an update comes out 1 below the formula. The user's game of 2026-12-11T23:21Z
-	 * has no fit at all without it: its closest fits, from the re-roll with any silent events,
-	 * are 1 below at three updates (725, 750, 825) and 1 above at one. The formula may be off;
-	 * until that is found, the filter treats a 1 either way as noise rather than reset.
-	 */
-	static final double MINUS_ONE = 0.03;
+	static final double OFF_BY_ONE = 0.01;
 
 	private static final int N = MineRules.VENT_MAX + 1;
 
@@ -159,6 +156,16 @@ public final class VentFilter
 	 */
 	public void advance(int chambers, boolean earthquake, int ventA, int ventB, int ventC, int stability)
 	{
+		advance(chambers, earthquake, ventA, ventB, ventC, stability, BEAST_UNKNOWN);
+	}
+
+	/**
+	 * As {@link #advance(int, boolean, int, int, int, int)}, also told whether a lava beast is alive
+	 * at this tick's update ({@link #NO_BEAST}, {@link #BEAST}, or {@link #BEAST_UNKNOWN}: then the
+	 * usual chances, {@link MineRules#noBeastChance}).
+	 */
+	public void advance(int chambers, boolean earthquake, int ventA, int ventB, int ventC, int stability, int beast)
+	{
 		int next = elapsed + 1;
 		if (next > MineRules.GAME_TICKS)
 		{
@@ -172,7 +179,8 @@ public final class VentFilter
 
 		if (move || update)
 		{
-			propagate(next, chambers, move, pEvent, seen, stability);
+			double noBeast = beast == NO_BEAST ? 1 : beast == BEAST ? 0 : MineRules.noBeastChance(next);
+			propagate(next, chambers, move, pEvent, noBeast, seen, stability);
 		}
 		else if (!Arrays.equals(seen, observed))
 		{
@@ -198,7 +206,7 @@ public final class VentFilter
 		}
 	}
 
-	private void propagate(int next, int chambers, boolean move, double pEvent, int[] seen, int shown)
+	private void propagate(int next, int chambers, boolean move, double pEvent, double noBeast, int[] seen, int shown)
 	{
 		Arrays.fill(scratch, 0);
 		int[] nLow = {N, N, N};
@@ -230,34 +238,33 @@ public final class VentFilter
 						}
 						if (MineRules.isUpdateTick(next))
 						{
-							// The formula, or 1 either side of it now and then (see PLUS_ONE, MINUS_ONE).
+							// The formula, +1 if no beast is alive, and now and then 1 off that either way.
 							int raw = stability + MineRules.stabilityChange(na, nb, nc);
-							int s0 = Math.min(MineRules.MAX_STABILITY, raw);
-							int s1 = Math.min(MineRules.MAX_STABILITY, raw + 1);
-							int sm = Math.min(MineRules.MAX_STABILITY, raw - 1);
-							double up = s1 == s0 ? 0 : next == MineRules.UPDATE_PERIOD ? FIRST_PLUS_ONE : PLUS_ONE;
-							double down = sm == s0 ? 0 : MINUS_ONE;
 							double plain = w * (1 - pEvent);
-							addIfConsistent(na, nb, nc, s0, plain * (1 - up - down), seen, shown, nLow, nHigh);
-							if (up > 0)
+							for (int bonus = 0; bonus <= MineRules.NO_BEAST_BONUS; bonus += MineRules.NO_BEAST_BONUS)
 							{
-								addIfConsistent(na, nb, nc, s1, plain * up, seen, shown, nLow, nHigh);
-							}
-							if (down > 0)
-							{
-								addIfConsistent(na, nb, nc, sm, plain * down, seen, shown, nLow, nHigh);
+								double pb = plain * (bonus == 0 ? 1 - noBeast : noBeast);
+								if (pb == 0)
+								{
+									continue;
+								}
+								for (int off = -1; off <= 1; off++)
+								{
+									int s = Math.min(MineRules.MAX_STABILITY, raw + bonus + off);
+									addIfConsistent(na, nb, nc, s, pb * (off == 0 ? 1 - 2 * OFF_BY_ONE : OFF_BY_ONE), seen, shown, nLow, nHigh);
+								}
 							}
 						}
 						else
 						{
-							int s = Simulator.nextStability(stability, na, nb, nc, next, false);
+							int s = Simulator.nextStability(stability, na, nb, nc, next, false, false);
 							addIfConsistent(na, nb, nc, s, w * (1 - pEvent), seen, shown, nLow, nHigh);
 						}
 					}
 					// With the event: nothing moves or updates.
 					if (pEvent > 0)
 					{
-						int s = Simulator.nextStability(stability, a, b, c, next, true);
+						int s = Simulator.nextStability(stability, a, b, c, next, true, false);
 						addIfConsistent(a, b, c, s, w * pEvent, seen, shown, nLow, nHigh);
 					}
 				}

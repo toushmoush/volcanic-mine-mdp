@@ -19,13 +19,26 @@ public final class MineRules
 
 	public static final int START_STABILITY = 50;
 	/**
-	 * The first update of the game (elapsed 25) came out exactly 1 above the formula in games 1 and 2,
-	 * and exactly on it in game 4 (no start fits game 4 with the +1; six do without). The cause is
-	 * unknown; any update can come out 1 high now and then ({@link VentFilter#PLUS_ONE}), most often
-	 * the first, and now and then 1 low ({@link VentFilter#MINUS_ONE}). The filter weighs each;
-	 * forward runs from before the first update assume the +1.
+	 * Added to a stability update when no lava beast is alive (see {@link LavaBeasts}). Over 20
+	 * games it takes the updates the formula misses from 35 to 4 (34 of 36 halves exact), against
+	 * 35-55 with the beasts' times shifted by 15-75 ticks. It is why the first update was so often
+	 * 1 high: the first beast spawns at elapsed 24-62. UVM's comment that the stability "rng" runs
+	 * from -players/3 to +1 suggests that in team games it is 1 less a beast's worth per beast.
 	 */
-	public static final int FIRST_UPDATE_BONUS = 1;
+	public static final int NO_BEAST_BONUS = 1;
+	/**
+	 * Chance no beast is alive at an update, for forward runs: 17 of 20 games at the first update
+	 * (elapsed 25), about 6% later (37 of 592 updates; a new beast spawns 0-42 ticks after one
+	 * dies, median about 8).
+	 */
+	public static final double NO_BEAST_FIRST = 0.85;
+	public static final double NO_BEAST_LATER = 0.06;
+
+	/** {@link #NO_BEAST_FIRST} at the first update, else {@link #NO_BEAST_LATER}. */
+	public static double noBeastChance(int elapsed)
+	{
+		return elapsed == UPDATE_PERIOD ? NO_BEAST_FIRST : NO_BEAST_LATER;
+	}
 	public static final int MAX_STABILITY = 100;
 	public static final int ERUPTION_STABILITY = 5;
 

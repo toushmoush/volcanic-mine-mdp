@@ -19,7 +19,7 @@ public class RiskReplayTest
 		long slowest = 0;
 		for (int e = 1; e <= MineRules.LAST_UPDATE_TICK; e++)
 		{
-			f.advance(g.chambers[e], g.earthquake[e], g.ventA[e], g.ventB[e], g.ventC[e], g.stability[e]);
+			f.advance(g.chambers[e], g.earthquake[e], g.ventA[e], g.ventB[e], g.ventC[e], g.stability[e], g.beast[e]);
 			if (!MineRules.isUpdateTick(e) || e == MineRules.LAST_UPDATE_TICK)
 			{
 				continue;

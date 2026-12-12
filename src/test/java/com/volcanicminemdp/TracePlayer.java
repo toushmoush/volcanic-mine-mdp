@@ -81,13 +81,30 @@ final class TracePlayer
 				live.chip(tick);
 			}
 		}
-		else if (f.length >= 4 && f[1].equals("npc+"))
+		else if (f.length >= 4 && (f[1].equals("npc+") || f[1].equals("npc-")))
 		{
 			int id = Integer.parseInt(f[3]);
-			if (id >= 7808 && id <= 7816 && id % 2 == 0)
+			boolean in = f[1].equals("npc+");
+			if (in && id >= 7808 && id <= 7816 && id % 2 == 0)
 			{
 				live.stageDone(tick, LiveGame.stageFinishedBy(id));
 			}
+			if (id == 7817)
+			{
+				int index = Integer.parseInt(f[2]);
+				if (in)
+				{
+					live.beastSpawned(tick, index);
+				}
+				else
+				{
+					live.beastDespawned(tick, index);
+				}
+			}
+		}
+		else if (f.length >= 2 && f[1].equals("load"))
+		{
+			live.reloaded(tick);
 		}
 	}
 }

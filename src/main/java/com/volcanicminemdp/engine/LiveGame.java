@@ -27,6 +27,10 @@ public final class LiveGame
 	private static final int CHIP = 6;
 	private static final int STAGE_DONE = 7;
 	private static final int QUAKE = 8;
+	private static final int BEAST_IN = 9;
+	private static final int BEAST_OUT = 10;
+	private static final int RELOAD = 11;
+	private final LavaBeasts beasts = new LavaBeasts();
 
 	private int t0 = -1;
 	private int lastTick = Integer.MIN_VALUE;
@@ -111,6 +115,24 @@ public final class LiveGame
 		pending.add(new int[]{tick, QUAKE, 0});
 	}
 
+	/** A lava beast (NPC 7817) came into view under NPC index {@code index}. */
+	public void beastSpawned(int tick, int index)
+	{
+		pending.add(new int[]{tick, BEAST_IN, index});
+	}
+
+	/** A lava beast left view or died. */
+	public void beastDespawned(int tick, int index)
+	{
+		pending.add(new int[]{tick, BEAST_OUT, index});
+	}
+
+	/** The scene reloaded: its NPC despawns this tick are not deaths. */
+	public void reloaded(int tick)
+	{
+		pending.add(new int[]{tick, RELOAD, 0});
+	}
+
 	/**
 	 * Applies everything seen up to and including {@code tick}, stepping the filter through each
 	 * game tick. Values seen before the game started set the starting state.
@@ -135,10 +157,12 @@ public final class LiveGame
 				quake |= apply(t, p[1], p[2]);
 				pending.remove(i);
 			}
+			beasts.endTick();
 			int e = elapsed(t);
 			if (filter != null && e >= 1 && e <= MineRules.ERUPTION_TICK && filter.elapsed() == e - 1)
 			{
-				filter.advance(chambers, quake, ventA, ventB, ventC, stability);
+				filter.advance(chambers, quake, ventA, ventB, ventC, stability,
+					beasts.aliveAt(t) ? VentFilter.BEAST : VentFilter.NO_BEAST);
 			}
 		}
 		lastTick = Math.max(lastTick, tick);
@@ -184,6 +208,15 @@ public final class LiveGame
 				break;
 			case QUAKE:
 				return true;
+			case BEAST_IN:
+				beasts.spawned(t, value);
+				break;
+			case BEAST_OUT:
+				beasts.despawned(value);
+				break;
+			case RELOAD:
+				beasts.reloaded();
+				break;
 			default:
 				break;
 		}

@@ -32,6 +32,12 @@ public final class Risk
 		final double eventProbability;
 		final int simulations;
 		final long seed;
+		/**
+		 * Lava beasts as {@link Simulator#step(MineState, boolean)} assumes (none at the first
+		 * update, one alive at every later one) instead of drawn by {@link MineRules#noBeastChance}:
+		 * for comparing runs with plain stepping.
+		 */
+		final boolean usualBeasts;
 
 		/**
 		 * @param eventProbability chance of an event on each cycle tick with a move or an update
@@ -39,6 +45,11 @@ public final class Risk
 		 * @param seed             fixes the random draws
 		 */
 		public Settings(double eventProbability, int simulations, long seed)
+		{
+			this(eventProbability, simulations, seed, false);
+		}
+
+		public Settings(double eventProbability, int simulations, long seed, boolean usualBeasts)
 		{
 			if (!(eventProbability >= 0 && eventProbability <= 1))
 			{
@@ -51,6 +62,7 @@ public final class Risk
 			this.eventProbability = eventProbability;
 			this.simulations = simulations;
 			this.seed = seed;
+			this.usualBeasts = usualBeasts;
 		}
 	}
 
@@ -67,8 +79,10 @@ public final class Risk
 		/** Bit i set: an event fires on {@code eventTicks[i]}. */
 		private final long[] events;
 		private final int[] eventTicks;
+		/** Bit k set: no lava beast is alive at the update on tick 25k ({@link MineRules#NO_BEAST_BONUS}). */
+		private final long[] noBeast;
 
-		private Runs(int start, int stability, int[] vents, double[] weight, long[] events, int[] eventTicks)
+		private Runs(int start, int stability, int[] vents, double[] weight, long[] events, int[] eventTicks, long[] noBeast)
 		{
 			this.start = start;
 			this.stability = stability;
@@ -76,6 +90,13 @@ public final class Risk
 			this.weight = weight;
 			this.events = events;
 			this.eventTicks = eventTicks;
+			this.noBeast = noBeast;
+		}
+
+		/** Whether run {@code r} has no lava beast alive at the update on {@code tick}. */
+		boolean noBeast(int r, int tick)
+		{
+			return (noBeast[r] >>> (tick / MineRules.UPDATE_PERIOD) & 1) != 0;
 		}
 
 		/** The tick the belief was taken at. */
@@ -243,7 +264,7 @@ public final class Risk
 		});
 
 		double pEvent = settings.eventProbability;
-		boolean random = pEvent > 0 && pEvent < 1;
+		boolean random = pEvent > 0 && pEvent < 1 || !settings.usualBeasts;
 		SplittableRandom rng = new SplittableRandom(settings.seed);
 		int[] vents;
 		double[] w;
@@ -300,8 +321,27 @@ public final class Risk
 				events[r] = bits;
 			}
 		}
-		return new Runs(start, belief.stability(), vents, w, events, eventTicks);
+		// Whether a beast is alive at each update, drawn apart from the events so that adding it
+		// left their draws as they were.
+		SplittableRandom beasts = new SplittableRandom(settings.seed ^ BEAST_SEED);
+		long[] noBeast = new long[vents.length];
+		for (int r = 0; r < vents.length; r++)
+		{
+			long bits = 0;
+			for (int t = (start / MineRules.UPDATE_PERIOD + 1) * MineRules.UPDATE_PERIOD; t <= end; t += MineRules.UPDATE_PERIOD)
+			{
+				if (settings.usualBeasts ? t == MineRules.UPDATE_PERIOD : beasts.nextDouble() < MineRules.noBeastChance(t))
+				{
+					bits |= 1L << (t / MineRules.UPDATE_PERIOD);
+				}
+			}
+			noBeast[r] = bits;
+		}
+		return new Runs(start, belief.stability(), vents, w, events, eventTicks, noBeast);
 	}
+
+	/** Seeds the beast draws apart from the events' ("lavaBeas"). */
+	private static final long BEAST_SEED = 0x6c61766142656173L;
 
 	/** Scores a plan of chamber changes against drawn runs, up to {@code horizon}. */
 	public static Result evaluate(Runs runs, ChamberPlan plan, int horizon)
@@ -472,7 +512,7 @@ public final class Risk
 					b = Simulator.ventB(moved);
 					c = Simulator.ventC(moved);
 				}
-				s = Simulator.nextStability(s, a, b, c, ticks[i], event);
+				s = Simulator.nextStability(s, a, b, c, ticks[i], event, runs.noBeast(r, ticks[i]));
 				if (below == Paths.NEVER && s < floor)
 				{
 					below = ticks[i];
@@ -571,7 +611,7 @@ public final class Risk
 				b = Simulator.ventB(moved);
 				c = Simulator.ventC(moved);
 			}
-			s = Simulator.nextStability(s, a, b, c, t, event);
+			s = Simulator.nextStability(s, a, b, c, t, event, runs.noBeast(r, t));
 			if (below == Paths.NEVER && s < floor)
 			{
 				below = t;

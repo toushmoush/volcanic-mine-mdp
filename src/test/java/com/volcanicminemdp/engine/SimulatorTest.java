@@ -29,7 +29,7 @@ public class SimulatorTest
 		s = run(s, 24);
 		assertEquals(50, s.stability());
 		s = Simulator.step(s, false);
-		// At 25 the vents are 26 (two moves): score 9 each, -25 + 27 = +2, plus the first-update +1.
+		// At 25 the vents are 26 (two moves): score 9 each, -25 + 27 = +2, plus 1 with no lava beast alive yet (the usual first update).
 		assertEquals(53, s.stability());
 		s = run(s, 50);
 		// At 50 the vents are 20: score 7 each, -25 + 21 = -4, no bonus.

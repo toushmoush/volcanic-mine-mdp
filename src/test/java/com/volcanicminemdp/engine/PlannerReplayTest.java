@@ -27,7 +27,7 @@ public class PlannerReplayTest
 		long slowest = 0;
 		for (int e = 1; e < Rewards.LAST_ACTION_TICK; e++)
 		{
-			f.advance(g.chambers[e], g.earthquake[e], g.ventA[e], g.ventB[e], g.ventC[e], g.stability[e]);
+			f.advance(g.chambers[e], g.earthquake[e], g.ventA[e], g.ventB[e], g.ventC[e], g.stability[e], g.beast[e]);
 			// Every other update keeps the build quick: the early ones take a few seconds each.
 			if (e % 50 != 0 || e == MineRules.LAST_UPDATE_TICK)
 			{
@@ -52,7 +52,7 @@ public class PlannerReplayTest
 		VentFilter f = VentFilter.atGameStart(VentFilter.Settings.DEFAULT);
 		for (int e = 1; e <= t; e++)
 		{
-			f.advance(g.chambers[e], g.earthquake[e], g.ventA[e], g.ventB[e], g.ventC[e], g.stability[e]);
+			f.advance(g.chambers[e], g.earthquake[e], g.ventA[e], g.ventB[e], g.ventC[e], g.stability[e], g.beast[e]);
 		}
 		return f;
 	}

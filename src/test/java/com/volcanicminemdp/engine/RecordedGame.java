@@ -18,6 +18,8 @@ import java.util.Set;
 final class RecordedGame
 {
 	private static final String EARTHQUAKE = "A sudden earthquake strikes the cavern!";
+	/** {@code NpcID.FOSSIL_MINE_LAVABEAST}. */
+	static final int LAVA_BEAST = 7817;
 
 	final int t0;
 	/** The elapsed tick the player left (the phase went to 0); the game's length if never seen. */
@@ -35,6 +37,12 @@ final class RecordedGame
 	final int[] hitsLeft = new int[MineRules.ERUPTION_TICK + 1];
 	/** Whether the trace recorded chat at all (the first trace did not). */
 	final boolean hasChat;
+	/**
+	 * Whether a lava beast counts at an update on each tick ({@link VentFilter#BEAST},
+	 * {@link VentFilter#NO_BEAST}), by {@link LavaBeasts}; {@link VentFilter#BEAST_UNKNOWN}
+	 * throughout for a trace without NPCs (the first).
+	 */
+	final int[] beast = new int[MineRules.ERUPTION_TICK + 1];
 
 	private RecordedGame(List<int[]> vars, List<String> names, Set<Integer> quakeTicks, boolean hasChat)
 	{
@@ -73,6 +81,8 @@ final class RecordedGame
 		int fl = 0;
 		int stg = 1;
 		int left = Rewards.STAGE_HITS[0];
+		LavaBeasts beasts = new LavaBeasts();
+		boolean npcs = names.contains("npc");
 		int i = 0;
 		for (int e = -t0; e <= MineRules.ERUPTION_TICK; e++)
 		{
@@ -115,12 +125,23 @@ final class RecordedGame
 					case "stability":
 						st = value;
 						break;
+					case "beastIn":
+						beasts.spawned(vars.get(i)[0], value);
+						break;
+					case "beastOut":
+						beasts.despawned(value);
+						break;
+					case "reload":
+						beasts.reloaded();
+						break;
 					default:
 						break;
 				}
 			}
+			beasts.endTick();
 			if (e >= 0)
 			{
+				beast[e] = !npcs ? VentFilter.BEAST_UNKNOWN : beasts.aliveAt(tick) ? VentFilter.BEAST : VentFilter.NO_BEAST;
 				ventA[e] = a;
 				ventB[e] = b;
 				ventC[e] = c;
@@ -196,15 +217,31 @@ final class RecordedGame
 						names.add("hit");
 					}
 				}
-				else if (f.length >= 4 && f[1].equals("npc+"))
+				else if (f.length >= 4 && (f[1].equals("npc+") || f[1].equals("npc-")))
 				{
-					// Floating boulder NPCs 7808, 7810, ... mark a finished stage.
+					int tick = Integer.parseInt(f[0]);
 					int id = Integer.parseInt(f[3]);
-					if (id >= 7808 && id <= 7816 && id % 2 == 0)
+					if (!names.contains("npc"))
 					{
-						vars.add(new int[]{Integer.parseInt(f[0]), id});
+						vars.add(new int[]{tick, 0});
+						names.add("npc"); // the trace records NPCs
+					}
+					// Floating boulder NPCs 7808, 7810, ... mark a finished stage.
+					if (f[1].equals("npc+") && id >= 7808 && id <= 7816 && id % 2 == 0)
+					{
+						vars.add(new int[]{tick, id});
 						names.add("stageDone");
 					}
+					if (id == LAVA_BEAST)
+					{
+						vars.add(new int[]{tick, Integer.parseInt(f[2])});
+						names.add(f[1].equals("npc+") ? "beastIn" : "beastOut");
+					}
+				}
+				else if (f.length >= 2 && f[1].equals("load"))
+				{
+					vars.add(new int[]{Integer.parseInt(f[0]), 0});
+					names.add("reload");
 				}
 				else if (f.length == 1)
 				{

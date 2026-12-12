@@ -45,7 +45,7 @@ public class FilterReplayTest
 				}
 			}
 			int before = f.resets();
-			f.advance(g.chambers[e], g.earthquake[e], g.ventA[e], g.ventB[e], g.ventC[e], g.stability[e]);
+			f.advance(g.chambers[e], g.earthquake[e], g.ventA[e], g.ventB[e], g.ventC[e], g.stability[e], g.beast[e]);
 			if (f.resets() > before)
 			{
 				report.append(String.format("  RESET at t=%d: shown A=%d B=%d C=%d stability %d (was %d) chambers %d quake %b%n",

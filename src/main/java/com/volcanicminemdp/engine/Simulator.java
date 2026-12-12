@@ -16,12 +16,22 @@ public final class Simulator
 	}
 
 	/**
+	 * As {@link #step(MineState, boolean, boolean)} with the usual lava beasts: none yet at the
+	 * first update, one alive at every later one.
+	 */
+	public static MineState step(MineState state, boolean event)
+	{
+		return step(state, event, state.elapsed() + 1 == MineRules.UPDATE_PERIOD);
+	}
+
+	/**
 	 * The state one tick later.
 	 *
 	 * @param event whether an event (such as an earthquake) fires this tick, replacing its vent move
 	 *              and stability update; only allowed where {@link MineRules#isEventTick(int)} holds
+	 * @param noBeast no lava beast alive at this tick's update, if it has one (see {@link LavaBeasts})
 	 */
-	public static MineState step(MineState state, boolean event)
+	public static MineState step(MineState state, boolean event, boolean noBeast)
 	{
 		int elapsed = state.elapsed() + 1;
 		if (elapsed > MineRules.GAME_TICKS)
@@ -43,7 +53,7 @@ public final class Simulator
 			b = ventB(moved);
 			c = ventC(moved);
 		}
-		int stability = nextStability(state.stability(), a, b, c, elapsed, event);
+		int stability = nextStability(state.stability(), a, b, c, elapsed, event, noBeast);
 		return new MineState(elapsed, a, b, c, state.chambers(), stability);
 	}
 
@@ -76,12 +86,15 @@ public final class Simulator
 		return packed & 0xff;
 	}
 
-	/** Stability after tick {@code elapsed}, given the vents after that tick's move. */
-	static int nextStability(int stability, int a, int b, int c, int elapsed, boolean event)
+	/**
+	 * Stability after tick {@code elapsed}, given the vents after that tick's move, and whether no
+	 * lava beast was alive at it (only matters on an update tick).
+	 */
+	static int nextStability(int stability, int a, int b, int c, int elapsed, boolean event, boolean noBeast)
 	{
 		if (MineRules.isUpdateTick(elapsed) && !event)
 		{
-			int bonus = elapsed == MineRules.UPDATE_PERIOD ? MineRules.FIRST_UPDATE_BONUS : 0;
+			int bonus = noBeast ? MineRules.NO_BEAST_BONUS : 0;
 			return Math.min(MineRules.MAX_STABILITY, stability + MineRules.stabilityChange(a, b, c) + bonus);
 		}
 		if (elapsed == MineRules.ERUPTION_TICK)

@@ -52,7 +52,7 @@ public final class PlannerSnapshot
 		VentFilter f = VentFilter.atGameStart(VentFilter.Settings.DEFAULT);
 		for (int t = 1; t <= e; t++)
 		{
-			f.advance(g.chambers[t], g.earthquake[t], g.ventA[t], g.ventB[t], g.ventC[t], g.stability[t]);
+			f.advance(g.chambers[t], g.earthquake[t], g.ventA[t], g.ventB[t], g.ventC[t], g.stability[t], g.beast[t]);
 		}
 		Progress p = new Progress(g.points[e], g.flips[e], g.chambers[e], g.stage[e], g.hitsLeft[e], 0);
 		Planner.Recommendation r = Planner.plan(f, p, PlayerModel.TRACE_2, Planner.Settings.DEFAULT);
